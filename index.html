@@ -175,8 +175,8 @@ function render() {
 const ratio = perIt("A") / perIt("B1");
 
 $("title").textContent = `Training IBM Model 3 with ${Math.round(ratio)}× fewer alignments`;
-$("lede").innerHTML = `IBM Model 3 learns how English words become French words from ${fmt(nPairs())} English-French sentence pairs, using EM. Each EM round collects counts over <b>alignments</b>, the ways each French word can link to an English word.
-<br><b style="color:var(--M1)">M1</b> trains only Model 1, which sums over every alignment with a shortcut, word pair by word pair. <b style="color:var(--A)">A</b> counts over every alignment. <b style="color:var(--B1)">B1</b> first trains the simpler Model 1, then starts from Model 1's best alignment, changes one link at a time while the Model 3 score rises, and counts only over the alignments around that peak. <b style="color:var(--B2)">B2</b> also climbs from extra starts with one link held fixed.`;
+$("lede").innerHTML = `IBM Model 3 learns English-to-French word translation from ${fmt(nPairs())} sentence pairs. Each training round counts over <b>alignments</b>: which English word each French word comes from.
+<br><b style="color:var(--A)">A</b> counts all of them. <b style="color:var(--B1)">B1</b> counts only those near the best one. <b style="color:var(--B2)">B2</b> searches a little wider. <b style="color:var(--M1)">M1</b> is the simpler Model 1 alone.`;
 
 $("keys").innerHTML = [["M1", "M1 · Model 1 alone", "--M1"], ...RUNS].map(([k, name, c]) => {
   const L = last(k), s = secs(k);
