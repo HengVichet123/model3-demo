@@ -101,8 +101,6 @@ body[data-mode=results] [data-page=try],body[data-mode=try] [data-page=results]{
 <div class="fig"><svg id="ppfig" role="img" aria-label="Perplexity per round"></svg></div>
 <div class="legend"><span><i style="background:var(--A)"></i>A</span><span><i style="background:var(--B1)"></i>B1</span><span><i style="background:var(--B2)"></i>B2</span></div>
 
-<h2>Alignments scored per round <span class="mut" style="font-weight:400;font-size:15px">(log scale)</span></h2>
-<div class="fig"><svg id="costfig" role="img" aria-label="Alignments scored per round, log scale"></svg></div>
 
 
 <section id="toyOnly"><h2>Where both end up</h2>
@@ -126,7 +124,7 @@ body[data-mode=results] [data-page=try],body[data-mode=try] [data-page=results]{
 <p class="mut" id="trMsg"></p>
 <div class="pairs" id="trOut"></div>
 <h2 id="try">Align a sentence pair</h2>
-<p class="mut">Each model's best alignment and P(f | e) for a pair you type.</p>
+<p class="mut">For a pair you type: each model's best alignment a and its P(f, a | e), and P(f | e), the sum over all alignments.</p>
 <div id="tryForm" class="tryf">
   <label>English<input id="tryE" autocomplete="off" value="I don't like the cat."></label>
   <label>French<input id="tryF" autocomplete="off" value="Je n'aime pas le chat."></label>
@@ -214,19 +212,7 @@ chart($("ppfig"), (W, H) => {
   s += `<text x="${(ml + W - mr) / 2}" y="${H - 0}" text-anchor="middle" font-size="12" fill="${css("--mut")}">round</text>`;
   $("ppfig").innerHTML = s;
 });
-chart($("costfig"), (W, H) => {
-  const small = W < 520, ml = small ? 44 : 100, mr = 14, mt = 10, mb = 34;
-  const hi = Math.max(6, Math.ceil(Math.log10(Math.max(...RUNS.flatMap(([k]) => R[k].map((r) => r.scored || 1)))))), lo = 2, x0 = (it) => ml + (it - 1) / 10 * (W - ml - mr), bw = (W - ml - mr) / 10 / 4.2;
-  const y = (v) => mt + (1 - (Math.log10(Math.max(v, 1)) - lo) / (hi - lo)) * (H - mt - mb);
-  let s = "";
-  for (let p = lo; p <= hi; p++) s += `<line x1="${ml}" x2="${W - mr}" y1="${y(10 ** p)}" y2="${y(10 ** p)}" stroke="${css("--line")}"/><text x="${ml - 8}" y="${y(10 ** p) + 4}" text-anchor="end" font-size="12" fill="${css("--mut")}">${small ? "1e" + p : fmt(10 ** p)}</text>`;
-  RUNS.forEach(([k, , c], n) => R[k].filter((r) => r.phase !== "handover").forEach((r) => {
-    const xx = x0(r.it) + bw * (0.5 + n * 1.05), yy = y(r.scored);
-    s += `<rect x="${xx}" y="${yy}" width="${bw}" height="${H - mb - yy}" fill="${css(c)}" opacity="${r.phase === "Model 1" ? 0.45 : 1}"><title>${k} it ${r.it} (${r.phase}): ${fmt(r.scored)}</title></rect>`;
-  }));
-  for (let it = 1; it <= 10; it++) s += `<text x="${x0(it) + (W - ml - mr) / 20}" y="${H - 12}" text-anchor="middle" font-size="12" fill="${css("--mut")}">${it}</text>`;
-  $("costfig").innerHTML = s;
-});
+
 
 /* ---------- shared mistakes ---------- */
 const PICK = [0, 3, 15, 13];
@@ -351,7 +337,7 @@ function tryAlign_() {
     }
     const ok = tot > 0;
     return `<div class="pair" style="--c:var(${c})"><h3>${esc(name)}</h3>${drawA(e, fw, ok ? best : null)}
-      <div class="pf">P(f | e) = ${sci(tot)}</div></div>`;
+      <div class="pf">P(f, a | e) = ${sci(ok ? top : 0)}<br>P(f | e) = ${sci(tot)}</div></div>`;
   }).join("");
 }
 // no <form>: the artifact viewer blocks form submission. Button, Enter key, and typing all re-align.
