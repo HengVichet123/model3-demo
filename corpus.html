@@ -10,7 +10,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#111418);--ink:light-dark(#1d1d1f,#e8e9ec);--mut:light-dark(#62666d,#9da2aa);--line:light-dark(#dde0e4,#2c3138);--navy:light-dark(#1f3a93,#8ea8ff);--en:light-dark(#b35600,#ffab5c);--fr:light-dark(#1f5f99,#7cb8ee);--soft:light-dark(#f4f6f9,#1a1f26)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans",system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:1100px;margin:0 auto;padding:clamp(24px,4vw,52px) max(4vw,16px)}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(24px,4vw,52px) max(4vw,16px)}
 h1{font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0 0 8px;color:var(--navy);text-wrap:balance}h2{font-size:20px;color:var(--navy);margin:34px 0 6px}
 p,li{max-width:74ch}.mut{color:var(--mut)}
 .nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}
@@ -23,12 +23,14 @@ input{font:16px inherit;padding:10px 12px;border:1px solid var(--line);border-ra
 input:focus{outline:2px solid var(--navy);outline-offset:1px}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 10px}
 .scroll{overflow-x:auto}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.tabs a{font:600 15px 'Noto Sans',system-ui,sans-serif;display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:22px;border:1px solid var(--line);background:var(--soft);color:var(--ink);text-decoration:none}.tabs a[aria-current=page]{background:var(--navy);border-color:var(--navy);color:var(--bg)}.tabs a:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
 @media(max-width:700px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}.tk{display:none}}
 </style></head><body><div class="wrap">
+<nav class="tabs" aria-label="Pages"><a href="index.html" >Results</a><a href="corpus.html" aria-current="page">Corpus · 15,213 pairs</a></nav>
 <h1 id="h1">The real corpus for the demo</h1>
 <p class="mut" id="src"></p>
 <div class="nums" id="nums"></div>
-<h2>How the 500 were picked</h2>
+<h2>How the pairs were picked</h2>
 <ul id="rules"></ul>
 <h2>Sentence lengths</h2>
 <p class="mut">Number of pairs for each English length (rows) and French length (columns).</p>
@@ -61,8 +63,8 @@ $("grid").innerHTML = g;
 function show() {
   const q = $("q").value.trim().toLowerCase();
   const rows = D.pairs.map((p, k) => [p, k]).filter(([p]) => !q || p.e.includes(q) || p.f.includes(q) || p.en.toLowerCase().includes(q) || p.fr.toLowerCase().includes(q));
-  $("cnt").textContent = `${fmt(rows.length)} of ${fmt(D.pairs.length)} pairs` + (rows.length > 300 ? " · showing the first 300, search to see others" : "");
-  $("rows").innerHTML = rows.slice(0, 300).map(([p, k]) => `<tr><td class="n">${k + 1}</td><td class="en">${esc(p.en)}</td><td class="fr">${esc(p.fr)}</td><td class="tk">${esc(p.e.join(" · "))}<br>${esc(p.f.join(" · "))}</td></tr>`).join("");
+  $("cnt").textContent = `${fmt(rows.length)} of ${fmt(D.pairs.length)} pairs`;
+  $("rows").innerHTML = rows.map(([p, k]) => `<tr><td class="n">${k + 1}</td><td class="en">${esc(p.en)}</td><td class="fr">${esc(p.fr)}</td><td class="tk">${esc(p.e.join(" · "))}<br>${esc(p.f.join(" · "))}</td></tr>`).join("");
 }
 $("q").addEventListener("input", show); show();
 }
