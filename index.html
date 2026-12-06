@@ -41,37 +41,34 @@ code{font-size:14px;overflow-wrap:anywhere}
 .pair h3{margin:0 0 4px;font-size:15px}.pair .out{font-size:22px;font-weight:600;color:var(--fr);margin:2px 0 6px}.pair .pf{font-size:14px;font-variant-numeric:tabular-nums}
 @media(max-width:700px){.tryf{grid-template-columns:minmax(0,1fr)}}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.tabs a{font:600 15px 'Noto Sans',system-ui,sans-serif;display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:22px;border:1px solid var(--line);background:var(--soft);color:var(--ink);text-decoration:none}.tabs a[aria-current=page]{background:var(--navy);border-color:var(--navy);color:var(--bg)}.tabs a:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.setup{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;max-width:900px}.setup dt{font-weight:600;color:var(--navy)}.setup dd{margin:0}
 .note{border-left:3px solid var(--navy);padding:4px 0 4px 14px;margin:14px 0}
 @media(max-width:760px){.keys{grid-template-columns:minmax(0,1fr)}.fig{height:280px}}
 </style></head><body><div class="wrap">
 <nav class="tabs" aria-label="Pages"><a href="index.html" aria-current="page">Results</a><a href="corpus.html" >Corpus · 15,213 pairs</a></nav>
-<h1 id="title">Model 3 alone vs the §33 plan</h1>
+<h1 id="title">Training IBM Model 3</h1>
 <p id="lede" class="mut"></p>
 <div class="keys" id="keys"></div>
 
-<h2>Perplexity per iteration</h2>
-<p class="mut">Lower is better, log scale. Iterations 1 to 5 of the plan are Model 1, whose perplexity belongs to a different model (dashed; both plans run the same Model 1, so blue is under green there). From iteration 6 every line is a Model 3 perplexity, so they compare directly.</p>
-<div class="fig"><svg id="ppfig" role="img" aria-label="Perplexity per iteration for the three runs"></svg></div>
-<div class="legend"><span><i style="background:var(--A)"></i>A · Model 3 alone</span><span><i style="background:var(--B1)"></i>B1 · plan, one climb</span><span><i style="background:var(--B2)"></i>B2 · plan with pegging</span></div>
+<h2>Perplexity per round</h2>
+<p class="mut">Lower means the model fits the corpus better. Dashed: B's first 5 rounds are Model 1.</p>
+<div class="fig"><svg id="ppfig" role="img" aria-label="Perplexity per round"></svg></div>
+<div class="legend"><span><i style="background:var(--A)"></i>A</span><span><i style="background:var(--B1)"></i>B1</span><span><i style="background:var(--B2)"></i>B2</span></div>
 
-<h2>Alignments scored per iteration</h2>
-<p class="mut">The cost of collecting counts. Log scale: each grid line is ten times the one below.</p>
-<div class="fig"><svg id="costfig" role="img" aria-label="Alignments scored per iteration, log scale"></svg></div>
+<h2>Alignments scored per round <span class="mut" style="font-weight:400;font-size:15px">(log scale)</span></h2>
+<div class="fig"><svg id="costfig" role="img" aria-label="Alignments scored per round, log scale"></svg></div>
 
-<h2>Why it matters for real sentences</h2>
-<p>Our corpus has short sentences, so “all alignments” is still small. The gap grows fast with length. One neighborhood is the peak, its moves, and its swaps.</p>
+<h2>Longer sentences</h2>
 <div class="scroll"><table id="scale"></table></div>
-<p class="mut">Computed from the two counting formulas for a sentence with l English and m French words, l = m.</p>
 
 <section id="toyOnly"><h2>Where both end up</h2>
 <p id="same"></p>
 <div class="pairs" id="pairs"></div>
 <div class="note" id="s30"></div></section>
-<section id="realOnly"><h2>What each one learned</h2>
-<p class="mut">The three most likely French words t(f | e) for a few common English words, after the last iteration.</p>
+<section id="realOnly"><h2>Most likely French words, t(f | e)</h2>
 <div class="scroll"><table id="learned"></table></div>
-<h2 id="tr">Translate English → French: f̂ = argmax P(f | e)</h2>
-<p class="mut">Type an English sentence. Each model searches for the French sentence with the highest P(f | e): it starts word for word, then keeps replacing, adding, removing or swapping one French word while P(f | e) goes up. There is no French language model, so nothing checks that the French is good French.</p>
+<h2 id="tr">Translate English → French</h2>
+<p class="mut">Each model returns the French sentence f with the highest P(f | e). Up to 7 words.</p>
 <div class="tryf" style="grid-template-columns:minmax(0,1fr) auto">
   <label>English<input id="trE" autocomplete="off" value="I don't like the cat."></label>
   <button type="button" id="trGo">Translate</button>
@@ -79,8 +76,8 @@ code{font-size:14px;overflow-wrap:anywhere}
 <div class="ex" id="trEx"></div>
 <p class="mut" id="trMsg"></p>
 <div class="pairs" id="trOut" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))"></div>
-<h2 id="try">Try a sentence pair</h2>
-<p class="mut">Type an English sentence and its French translation. Each model scores every alignment with its learned t, n, d, p and shows the best one and P(f | e). Words it never saw in training get probability 0.</p>
+<h2 id="try">Align a sentence pair</h2>
+<p class="mut">Each model's best alignment and P(f | e) for a pair you type.</p>
 <div id="tryForm" class="tryf">
   <label>English<input id="tryE" autocomplete="off" value="I don't like the cat."></label>
   <label>French<input id="tryF" autocomplete="off" value="Je n'aime pas le chat."></label>
@@ -90,7 +87,7 @@ code{font-size:14px;overflow-wrap:anywhere}
 <p class="mut" id="tryMsg"></p>
 <div class="pairs" id="tryOut" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))"></div></section>
 
-<h2>How it was run</h2>
+<h2>Setup</h2>
 <div id="setup"></div>
 <div class="scroll"><table id="corpus"></table></div>
 </div>
@@ -103,7 +100,7 @@ let R = ALL.real || ALL.toy, CUR = ALL.real ? "real" : "toy";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (x) => Math.round(x).toLocaleString("en-US");
-const RUNS = [["A", "A · Model 3 alone", "--A"], ["B1", "B1 · the plan, one climb", "--B1"], ["B2", "B2 · the plan with pegging", "--B2"]];
+const RUNS = [["A", "A · every alignment", "--A"], ["B1", "B1 · Model 1, then hill climbing", "--B1"], ["B2", "B2 · B1 plus extra climbs", "--B2"]];
 const m3 = (k) => R[k].filter((r) => r.phase === "Model 3");
 const perIt = (k) => { const x = m3(k); return x.reduce((s, r) => s + r.scored, 0) / x.length; };
 const last = (k) => R[k][R[k].length - 1];
@@ -112,15 +109,16 @@ const nPairs = () => Array.isArray(R.corpus) ? R.corpus.length : R.n_pairs;
 function render() {
 const ratio = perIt("A") / perIt("B1");
 
-$("title").textContent = `The §33 plan: ${Math.round(ratio)}× fewer alignments, perplexity ${last("B1").pp.toFixed(2)} against ${last("A").pp.toFixed(2)} for Model 3 alone`;
-$("lede").textContent = `Both ways were really run on the same ${fmt(nPairs())} English–French sentence pairs (${fmt(R.n_words)} French words)` + (CUR === "real" ? `, real sentences from Tatoeba, on a machine with ${R.workers} CPUs.` : ", a small corpus written for the demo.") + " Every number on this page is measured from that run.";
+$("title").textContent = `Training IBM Model 3 with ${Math.round(ratio)}× fewer alignments`;
+$("lede").innerHTML = `IBM Model 3 learns how English words become French words from ${fmt(nPairs())} English–French sentence pairs, using EM. Each EM round collects counts over <b>alignments</b>, the ways each French word can link to an English word.
+<br><b style="color:var(--A)">A</b> counts over every alignment. <b style="color:var(--B1)">B1</b> first trains the simpler Model 1, then starts from Model 1's best alignment, changes one link at a time while the Model 3 score rises, and counts only over the alignments around that peak. <b style="color:var(--B2)">B2</b> also climbs from extra starts with one link held fixed.`;
 
 $("keys").innerHTML = RUNS.map(([k, name, c]) => {
   const L = last(k);
-  return `<div class="key" style="--c:var(${c})"><h3>${esc(name)}</h3><div class="big">${fmt(perIt(k))}</div><div class="mut" style="font-size:14px">alignments scored per Model 3 iteration</div>
+  return `<div class="key" style="--c:var(${c})"><h3>${esc(name)}</h3><div class="big">${fmt(perIt(k))}</div><div class="mut" style="font-size:14px">alignments scored per round</div>
   <dl><dt>final perplexity</dt><dd>${L.pp.toFixed(3)}</dd>${L.acc != null ? `<dt>final link accuracy</dt><dd>${Math.round(L.acc * 100)}%</dd>` : ""}
   <dt>time on 1 CPU</dt><dd>${secs(k) < 0.1 ? (secs(k) * 1000).toFixed(0) + " ms" : secs(k) < 120 ? secs(k).toFixed(2) + " s" : (secs(k) / 60).toFixed(1) + " min"}</dd>
-  <dt>iterations</dt><dd>${k === "A" ? "10 × Model 3" : "5 × Model 1 + 5 × Model 3"}</dd></dl></div>`;
+  <dt>rounds</dt><dd>${k === "A" ? "10 Model 3" : "5 Model 1 + 5 Model 3"}</dd></dl></div>`;
 }).join("");
 }
 
@@ -138,14 +136,14 @@ chart($("ppfig"), (W, H) => {
   for (const v of TICKS) s += `<line x1="${ml}" x2="${W - mr}" y1="${y(v)}" y2="${y(v)}" stroke="${css("--line")}"/><text x="${ml - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="${css("--mut")}">${v}</text>`;
   for (let it = 1; it <= 10; it++) s += `<text x="${x(it)}" y="${H - 12}" text-anchor="middle" font-size="12" fill="${css("--mut")}">${it}</text>`;
   s += `<line x1="${x(5.5)}" x2="${x(5.5)}" y1="${mt}" y2="${H - mb}" stroke="${css("--line")}" stroke-dasharray="4 4"/>`;
-  if (!small) s += `<text x="${x(5.5) - 6}" y="${mt + 12}" text-anchor="end" font-size="12" fill="${css("--mut")}">plan: Model 1</text><text x="${x(5.5) + 6}" y="${mt + 12}" font-size="12" fill="${css("--mut")}">plan: Model 3</text>`;
+  if (!small) s += `<text x="${x(5.5) - 6}" y="${mt + 12}" text-anchor="end" font-size="12" fill="${css("--mut")}">B: Model 1</text><text x="${x(5.5) + 6}" y="${mt + 12}" font-size="12" fill="${css("--mut")}">B: Model 3</text>`;
   for (const [k, , c] of RUNS) {
     const pts = R[k].filter((r) => r.phase !== "handover"), col = css(c);
     const seg = (rows, dash) => rows.length > 1 ? `<polyline fill="none" stroke="${col}" stroke-width="2.5" ${dash ? 'stroke-dasharray="6 5"' : ""} points="${rows.map((r) => x(r.it) + "," + y(r.pp)).join(" ")}"/>` : "";
     s += seg(pts.filter((r) => r.phase === "Model 1"), true) + seg(pts.filter((r) => r.phase === "Model 3"), false);
     s += pts.map((r) => `<circle cx="${x(r.it)}" cy="${y(r.pp)}" r="3.5" fill="${col}"/>`).join("");
   }
-  s += `<text x="${(ml + W - mr) / 2}" y="${H - 0}" text-anchor="middle" font-size="12" fill="${css("--mut")}">iteration</text>`;
+  s += `<text x="${(ml + W - mr) / 2}" y="${H - 0}" text-anchor="middle" font-size="12" fill="${css("--mut")}">round</text>`;
   $("ppfig").innerHTML = s;
 });
 chart($("costfig"), (W, H) => {
@@ -165,7 +163,7 @@ chart($("costfig"), (W, H) => {
 /* ---------- scaling ---------- */
 const rows = [3, 5, 10, 20, 30].map((n) => { const all = (n + 1) ** n, nb = 1 + n * n + n * (n - 1) / 2;
   return `<tr><td class="n">${n}</td><td class="n">${all < 1e15 ? fmt(all) : all.toExponential(1).replace("e+", " × 10^")}</td><td class="n">${fmt(nb)}</td><td class="n">${all / nb < 1e9 ? fmt(all / nb) + "×" : (all / nb).toExponential(1).replace("e+", " × 10^") + "×"}</td></tr>`; });
-$("scale").innerHTML = `<thead><tr><th>sentence length</th><th>all alignments (l+1)^m</th><th>one neighborhood</th><th>all ÷ neighborhood</th></tr></thead><tbody>${rows.join("")}</tbody>`;
+$("scale").innerHTML = `<thead><tr><th>words per side</th><th>every alignment</th><th>one peak and its neighbors</th><th>ratio</th></tr></thead><tbody>${rows.join("")}</tbody>`;
 
 /* ---------- shared mistakes ---------- */
 const PICK = [0, 3, 15, 13];
@@ -195,10 +193,13 @@ $("s30").innerHTML = "<b>The §30 example on its own.</b> We also ran both ways 
 }
 
 /* ---------- setup ---------- */
-$("setup").innerHTML = `<p><b>A, Model 3 alone (§30):</b> t, n, d start uniform and p₁ = 0.5. Each iteration scores all (l+1)^m alignments of every pair (${fmt(R.all_alignments_per_iter)} in total) and collects fractional counts over all of them.</p>
-<p><b>B, the §33 plan:</b> 5 iterations of Model 1 from uniform t, with the factored counts of §31. Then 5 iterations of Model 3, starting from Model 1's t, with n, d, p uniform. For each pair: start at the Model 1 best alignment (§32), where each French word picks its best English word, and climb by moving or swapping one link while the Model 3 score goes up. Counts are collected only over the peak and its neighbors. B2 also climbs once for every pegged link f_j → e_i and adds those peaks' neighborhoods.</p>
-<p><b>Measured:</b> perplexity = 2^(−Σ log₂ P(f|e) / N) with N = ${fmt(R.n_words)} French words and P(f|e) summed exactly over all alignments (only to measure, never used by B to train). ` + (CUR === "toy" ? `Link accuracy = share of French words whose best link matches the gold link below. ` : `Training time on 1 CPU = CPU seconds summed over all ${R.workers} workers. Tatoeba has no gold word links, so there is no link accuracy. `) + `Fertility up to 3. Code: <code>demo_model3/${CUR === "toy" ? "demo.py" : "demo_big.py"}</code>.</p>` +
-  (CUR === "real" ? `<p><b>Corpus:</b> ${esc(R.corpus)}. Pairs with 2 to ${R.rules.maxlen} words on each side whose words all appear at least ${R.rules.minfreq} times. The full list: <a href="corpus.html">Tatoeba demo corpus</a>.</p>` : "");
+$("setup").innerHTML = CUR !== "real" ? "" : `<dl class="setup">
+<dt>Corpus</dt><dd>${fmt(nPairs())} Tatoeba pairs, 2 to ${R.rules.maxlen} words per side (<a href="corpus.html">list</a>).</dd>
+<dt>Parameters</dt><dd>t(f | e) word translation · n(φ | e) how many French words an English word makes · d(j | i, l, m) where they go · p₁ chance of an extra French word with no English source. All start uniform.</dd>
+<dt>A</dt><dd>10 rounds of Model 3 over all ${fmt(R.all_alignments_per_iter)} alignments.</dd>
+<dt>B1, B2</dt><dd>5 rounds of Model 1, then 5 rounds of Model 3 starting from Model 1's t.</dd>
+<dt>Perplexity</dt><dd>2^(−Σ log₂ P(f | e) / N), N = ${fmt(R.n_words)} French words, P(f | e) summed over all alignments.</dd>
+<dt>Time</dt><dd>CPU time summed over ${R.workers} workers. Code: <code>demo_big.py</code>.</dd></dl>`;
 $("corpus").hidden = CUR !== "toy";
 if (CUR === "toy") $("corpus").innerHTML = `<thead><tr><th>#</th><th>English</th><th>French</th><th>gold link of each French word (0 = NULL)</th></tr></thead><tbody>` +
   R.corpus.map((c, k) => `<tr><td class="n">${k + 1}</td><td class="en">${esc(c.e)}</td><td class="fr">${esc(c.f)}</td><td>${esc(c.gold.join(" "))}</td></tr>`).join("") + "</tbody>";
@@ -271,14 +272,14 @@ function tryAlign_() {
   const ew = tok($("tryE").value, false), fw = tok($("tryF").value, true);
   const e = ["NULL", ...ew], l = ew.length, m = fw.length;
   if (!l || !m) { $("tryMsg").textContent = "Type a sentence on both sides."; $("tryOut").innerHTML = ""; return; }
-  if (l > 7 || m > 7) { $("tryMsg").textContent = `Too long to score every alignment here (${l} English, ${m} French words): keep both sides at 7 words or fewer.`; $("tryOut").innerHTML = ""; return; }
+  if (l > 7 || m > 7) { $("tryMsg").textContent = "Up to 7 words per side."; $("tryOut").innerHTML = ""; return; }
   const ei = e.map((w, i) => i === 0 ? -1 : PARAMS.E.has(w) ? PARAMS.E.get(w) : -2), fi = fw.map((w) => PARAMS.F.has(w) ? PARAMS.F.get(w) : -2);
   ei[0] = PARAMS.E.get("NULL");
   const unk = [...ew.filter((w) => !PARAMS.E.has(w)), ...fw.filter((w) => !PARAMS.F.has(w))];
   for (let i = 1; i < ei.length; i++) if (ei[i] === -2) ei[i] = -1;
   for (let j = 0; j < fi.length; j++) if (fi[j] === -2) fi[j] = -1;
   const total = (l + 1) ** m;
-  $("tryMsg").textContent = `Words the models see: ${ew.join(" · ")}  |  ${fw.join(" · ")}. ${total.toLocaleString("en-US")} alignments scored per model.` + (unk.length ? ` Not in the training vocabulary: ${unk.join(", ")}, so P(f | e) = 0.` : "");
+  $("tryMsg").textContent = unk.length ? `Not in training: ${unk.join(", ")} (P = 0).` : "";
   $("tryOut").innerHTML = RUNS.map(([k, name, c]) => {
     const R_ = PARAMS.runs[k]; let tot = 0, top = -1, best = null; const a = new Array(m).fill(0);
     for (let x = 0; x < total; x++) {
@@ -287,7 +288,7 @@ function tryAlign_() {
     }
     const ok = tot > 0;
     return `<div class="pair" style="border-top:4px solid var(${c})"><h3 style="color:var(${c})">${esc(name)}</h3>${drawA(e, fw, ok ? best : null)}
-      <div class="pf">P(f | e) = ${sci(tot)}${ok ? ` · best alignment = ${Math.round(top / tot * 100)}% of it` : ""}</div></div>`;
+      <div class="pf">P(f | e) = ${sci(tot)}</div></div>`;
   }).join("");
 }
 // no <form>: the artifact viewer blocks form submission. Button, Enter key, and typing all re-align.
@@ -343,14 +344,14 @@ function translate() {
     if (!PARAMS) { if (PARAM_ERR) $("trMsg").textContent = PARAM_ERR; return; }
     const all = tok($("trE").value, false), unk = all.filter((w) => !PARAMS.E.has(w)), ew = all.filter((w) => PARAMS.E.has(w));
     if (!ew.length) { $("trMsg").textContent = all.length ? `None of these words were in training: ${unk.join(", ")}.` : "Type an English sentence."; $("trOut").innerHTML = ""; return; }
-    if (ew.length > 7) { $("trMsg").textContent = "Keep it to 7 words or fewer."; $("trOut").innerHTML = ""; return; }
+    if (ew.length > 7) { $("trMsg").textContent = "Up to 7 words."; $("trOut").innerHTML = ""; return; }
     const e = ["NULL", ...ew], ei = e.map((w) => PARAMS.E.get(w)), l = ew.length;
-    $("trMsg").textContent = `Words the models see: ${ew.join(" · ")}.` + (unk.length ? ` Left out (not in training): ${unk.join(", ")}.` : "");
+    $("trMsg").textContent = unk.length ? `Not in training, left out: ${unk.join(", ")}.` : "";
     $("trOut").innerHTML = RUNS.map(([k, name, c]) => {
       const r = decodeEF(PARAMS.runs[k], ei, l), fw = r.f.map((x) => PARAMS.fvocab[x]);
       const shown = fw.join(" ").replace(/' /g, "'");
       return `<div class="pair" style="border-top:4px solid var(${c})"><h3 style="color:var(${c})">${esc(name)}</h3><div class="out">${esc(shown)}</div>${drawA(e, fw, r.a)}
-        <div class="pf">best alignment P(a, f | e) = ${sci(r.s)}</div></div>`;
+        <div class="pf">P(f, a | e) = ${sci(r.s)}</div></div>`;
     }).join("");
   } catch (err) { $("trMsg").textContent = "Error: " + err.message; }
 }
