@@ -210,7 +210,7 @@ const DRAW = [];
 function chart(svg, draw) { const f = () => draw(svg.clientWidth, svg.clientHeight); DRAW.push(f); const ro = new ResizeObserver(f); ro.observe(svg); }
 chart($("ppfig"), (W, H) => {
   const small = W < 520, ml = small ? 36 : 48, mr = 14, mt = 12, mb = 34;
-  const CR = [["M1", "", "--M1"], ...RUNS], NR = Math.max(...CR.map(([k]) => R[k].length));
+  const CR = [["M1", "", "--M1"], RUNS[0], RUNS[2], RUNS[1]], NR = Math.max(...CR.map(([k]) => R[k].length));
   const vals = CR.flatMap(([k]) => R[k].filter((r) => r.phase !== "handover").map((r) => r.pp));
   const TICKS = [1, 1.5, 2, 3, 5, 7, 10, 15, 20, 30, 50, 70, 100, 150, 200].filter((v) => v >= Math.min(...vals) * 0.85 && v <= Math.max(...vals) * 1.15);
   const lo = Math.log(Math.min(...vals) * 0.9), hi = Math.log(Math.max(...vals) * 1.08);
