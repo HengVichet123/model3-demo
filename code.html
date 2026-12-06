@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model 3 training demo: code</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>/* Shared by index.html and corpus.html. Light only: fixed colours, no light-dark().
+   Look: plain technical sheet. No cards, sharp corners, Geist + Geist Mono for numbers,
+   one isometric figure (the alignment towers) as the picture. */
+:root{color-scheme:light;--bg:#fafafa;--ink:#18181b;--mut:#5b5b63;--line:#e2e2e6;--soft:#f1f1f3;
+--navy:#18181b;--M1:#7a5a00;--A:#b42318;--B1:#1f3a93;--B2:#16803c;--en:#b45309;--fr:#1f5f99;
+--sans:"Geist",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+.wrap{max-width:none;margin:0;padding:28px max(2.5vw,16px) 96px}   /* same full width on every page */
+h1{font-size:clamp(30px,4.2vw,48px);line-height:1.08;letter-spacing:-.025em;font-weight:600;margin:56px 0 14px;max-width:22ch;text-wrap:balance}
+h2{font-size:24px;letter-spacing:-.015em;font-weight:600;margin:88px 0 8px}
+h3{font-weight:600}
+p,li{max-width:68ch;margin:6px 0}.mut{color:var(--mut)}
+b{font-weight:600}
+code{font:14px var(--mono)}
+a{color:inherit;text-underline-offset:3px}
+
+/* page links */
+.tabs{display:flex;gap:28px;border-bottom:1px solid var(--line)}
+.tabs a{font:500 15px var(--sans);text-decoration:none;color:var(--mut);padding:10px 0 12px;margin-bottom:-1px;border-bottom:2px solid transparent;min-height:44px;display:inline-flex;align-items:center}
+.tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--ink)}
+.tabs a:hover{color:var(--ink)}
+.tabs a:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+
+/* isometric towers */
+.iso{margin-top:48px;align-items:end}
+.run svg{display:block;width:min(100%,300px);height:auto;margin-bottom:18px}
+.runs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 40px;margin-top:4px}
+.run h3{margin:0;font-size:15px;color:var(--c)}
+.run .big{font:500 clamp(24px,2.6vw,32px)/1.2 var(--mono);letter-spacing:-.02em;margin:6px 0 0;white-space:nowrap}
+.run .u{font-size:14px;color:var(--mut)}
+.run dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 16px;margin:14px 0 0;font-size:14px}
+.run dt{color:var(--mut)}.run dd{margin:0;font-family:var(--mono);font-size:13.5px;white-space:nowrap}
+
+/* charts */
+.fig{position:relative;height:340px;margin-top:18px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font-family:var(--mono)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:var(--mut);margin-top:10px}.legend i{display:inline-block;width:22px;height:2px;vertical-align:middle;margin-right:8px}
+
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:14px}
+th,td{padding:9px 12px 9px 0;text-align:left}
+thead th{color:var(--mut);font-weight:500;font-size:13px;border-bottom:1px solid var(--ink)}
+tbody tr+tr td{border-top:1px solid var(--line)}
+td.n{text-align:right;font-family:var(--mono);font-size:14px;white-space:nowrap}
+.scroll{overflow-x:auto}
+.en{color:var(--en)}.fr{color:var(--fr)}
+
+/* inputs */
+.tryf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:16px;align-items:end;margin-top:22px}
+.tryf label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;color:var(--mut)}
+.tryf input,input[type=search]{font:17px var(--sans);min-height:48px;padding:10px 14px;border:1px solid #c9c9cf;border-radius:0;background:#fff;color:var(--ink)}
+.tryf input:focus,input[type=search]:focus{outline:2px solid var(--ink);outline-offset:-1px}
+.tryf button{font:500 16px var(--sans);min-height:48px;padding:10px 26px;border:0;border-radius:0;background:var(--ink);color:#fafafa;cursor:pointer;white-space:nowrap}
+.tryf button:active{transform:translateY(1px)}
+.tryf button:focus-visible,.ex button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ex{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 4px}
+.ex button{font:14px var(--sans);min-height:32px;padding:2px 0;border:0;background:none;color:var(--mut);cursor:pointer;text-decoration:underline;text-decoration-color:#c9c9cf;text-underline-offset:4px}
+.ex button:hover{color:var(--ink);text-decoration-color:var(--ink)}
+
+/* model outputs: three plain columns */
+.pairs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 40px;margin-top:26px}
+.pair svg{width:100%;height:auto;display:block;margin-top:6px}
+.pair h3{margin:0;font-size:14px;color:var(--c,var(--ink))}
+.pair .out{font-size:24px;font-weight:500;letter-spacing:-.01em;color:var(--fr);margin:4px 0 0}
+.pair .pf{font:13.5px var(--mono);color:var(--mut);margin-top:6px}
+.pair .cap{font-size:13px;color:var(--mut)}
+
+/* setup list */
+.setup{display:grid;grid-template-columns:9em minmax(0,1fr);gap:10px 24px;max-width:920px;margin-top:18px}
+.setup dt{font-weight:600}.setup dd{margin:0}
+.note{padding:4px 0 4px 14px;border-left:2px solid var(--ink);margin:14px 0}
+
+/* corpus page */
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 40px;margin:36px 0 0}
+.num b{display:block;font:500 clamp(22px,2.4vw,30px)/1.2 var(--mono);letter-spacing:-.02em;white-space:nowrap}
+.num span{font-size:14px;color:var(--mut)}
+.grid td,.grid th{text-align:center;font-family:var(--mono);font-size:14px;min-width:52px}.grid td.h{color:var(--mut);font-family:var(--sans);font-size:13px}
+.tk{font:12.5px var(--mono);color:var(--mut)}
+.bar{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin:18px 0 4px}
+.bar input{width:min(100%,420px)}
+
+@media(max-width:820px){.runs,.pairs{grid-template-columns:minmax(0,1fr);gap:28px}.tryf{grid-template-columns:minmax(0,1fr)}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}.fig{height:280px}h2{margin-top:64px}.tk{display:none}.setup{grid-template-columns:minmax(0,1fr)}.setup dd{margin-bottom:8px}}
+
+body[data-mode=results] [data-page=try],body[data-mode=try] [data-page=results]{display:none}
+[data-page=try] h2:first-of-type{margin-top:56px}
+.cand{list-style:none;margin:12px 0 0;padding:0;counter-reset:c}
+.cand li{display:grid;grid-template-columns:1.4em minmax(0,1fr) auto;gap:2px 8px;padding:4px 0;font-size:15px;line-height:1.35;counter-increment:c}
+.cand li i{grid-column:2/4;height:3px;display:block;opacity:.55}
+.cand li::before{content:counter(c);color:var(--mut);font:12px var(--mono);padding-top:2px}
+.cand .fr{color:var(--ink)}
+.cand .tag{font:600 10px var(--mono);margin-left:6px;vertical-align:1px}
+.cand .pv{font:11px var(--mono);color:#a1a1aa;white-space:nowrap;padding-top:3px}
+.round{display:flex;align-items:center;gap:16px;margin-top:22px;flex-wrap:wrap}
+.round label{font-weight:500;min-width:6.5em}
+.round input[type=range]{flex:1 1 320px;accent-color:var(--ink);min-height:44px}
+.pair .rh{font:12.5px var(--mono);color:var(--mut);margin-top:2px}
+[data-page=try] .pairs{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 28px}
+@media(max-width:1000px){[data-page=try] .pairs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){[data-page=try] .pairs{grid-template-columns:minmax(0,1fr)}}
+
+.code{font:13px/1.6 var(--mono);background:#f1f1f3;padding:16px 18px;overflow-x:auto;margin:8px 0 0;tab-size:4}
+.code .k{color:#7a3e9d}.code .s{color:#1f6f43}.code .c{color:#8a8a93;font-style:italic}.code .n{color:#b45309}.code .f{color:#1f3a93;font-weight:500}
+.loc{font:12px var(--mono);color:var(--mut);margin-top:18px}
+.cs h2{margin-top:64px}
+details{margin-top:64px}summary{cursor:pointer;font-weight:600;font-size:20px}
+</style></head><body data-mode="code"><div class="wrap">
+<nav class="tabs" aria-label="Pages"><a href="index.html">Results</a><a href="try.html">Try</a><a href="corpus.html">Corpus · 15,213 pairs</a><a href="code.html" aria-current="page">Code</a></nav>
+<h1>The code</h1>
+<p class="mut">The training script that produced every number on these pages: plain Python, no libraries, 443 lines. <a href="demo_big.py" download>Download demo_big.py</a>.</p>
+<section class="cs"><h2>Scoring one alignment</h2><p class="mut">P(f, a | e) for one alignment a: the NULL term with p₁, then fertility n, word translation t and distortion d for every word. Every method uses this.</p><div class="loc">demo_big.py, line 37</div><pre class="code"><code><span class="k">def</span> <span class="f">nget</span>(P, phi, e):
+    v = P[<span class="s">&quot;n&quot;</span>].get((phi, e))
+    <span class="k">return</span> <span class="n">1</span> / (MAXF + <span class="n">1</span>) <span class="k">if</span> v <span class="k">is</span> <span class="k">None</span> <span class="k">and</span> <span class="k">not</span> P.get(<span class="s">&quot;n_trained&quot;</span>) <span class="k">else</span> (v <span class="k">or</span> <span class="n">0.0</span>)
+</code></pre><div class="loc">demo_big.py, line 42</div><pre class="code"><code><span class="k">def</span> <span class="f">dget</span>(P, j, i, l, m):
+    v = P[<span class="s">&quot;d&quot;</span>].get((j, i, l, m))
+    <span class="k">return</span> <span class="n">1</span> / m <span class="k">if</span> v <span class="k">is</span> <span class="k">None</span> <span class="k">else</span> v       <span class="c"># unseen = uniform (as in demo.py)</span>
+</code></pre><div class="loc">demo_big.py, line 47</div><pre class="code"><code><span class="k">def</span> <span class="f">score</span>(P, e, f, a):
+    l, m = len(e) - <span class="n">1</span>, len(f)
+    phi = [<span class="n">0</span>] * (l + <span class="n">1</span>)
+    <span class="k">for</span> i <span class="k">in</span> a:
+        phi[i] += <span class="n">1</span>
+    p0n = m - <span class="n">2</span> * phi[<span class="n">0</span>]
+    <span class="k">if</span> p0n &lt; <span class="n">0</span> <span class="k">or</span> max(phi[<span class="n">1</span>:], default=<span class="n">0</span>) &gt; MAXF:
+        <span class="k">return</span> <span class="n">0.0</span>
+    s = math.comb(m - phi[<span class="n">0</span>], phi[<span class="n">0</span>]) * (<span class="n">1</span> - P[<span class="s">&quot;p1&quot;</span>]) ** p0n * P[<span class="s">&quot;p1&quot;</span>] ** phi[<span class="n">0</span>]
+    <span class="k">for</span> i <span class="k">in</span> range(<span class="n">1</span>, l + <span class="n">1</span>):
+        s *= math.factorial(phi[i]) * <span class="f">nget</span>(P, phi[i], e[i])
+        <span class="k">if</span> s == <span class="n">0</span>:
+            <span class="k">return</span> <span class="n">0.0</span>
+    t = P[<span class="s">&quot;t&quot;</span>]
+    <span class="k">for</span> j, i <span class="k">in</span> enumerate(a):
+        s *= t.get((f[j], e[i]), <span class="n">0.0</span>)
+        <span class="k">if</span> i:
+            s *= <span class="f">dget</span>(P, j + <span class="n">1</span>, i, l, m)
+        <span class="k">if</span> s == <span class="n">0</span>:
+            <span class="k">return</span> <span class="n">0.0</span>
+    <span class="k">return</span> s
+</code></pre></section><section class="cs"><h2>Counting and updating</h2><p class="mut">Each scored alignment adds its weight to the counts of the t, n, d and p₁ it used. After a round, each count is divided by its total to give the new parameters.</p><div class="loc">demo_big.py, line 70</div><pre class="code"><code><span class="k">def</span> <span class="f">add_counts</span>(c, e, f, a, w):
+    tc, nc, dc, pc = c
+    l, m = len(e) - <span class="n">1</span>, len(f)
+    phi = [<span class="n">0</span>] * (l + <span class="n">1</span>)
+    <span class="k">for</span> j, i <span class="k">in</span> enumerate(a):
+        phi[i] += <span class="n">1</span>
+        tc[f[j], e[i]] += w
+        <span class="k">if</span> i:
+            dc[j + <span class="n">1</span>, i, l, m] += w
+    <span class="k">for</span> i <span class="k">in</span> range(<span class="n">1</span>, l + <span class="n">1</span>):
+        nc[phi[i], e[i]] += w
+    pc[<span class="n">0</span>] += w * (m - <span class="n">2</span> * phi[<span class="n">0</span>])
+    pc[<span class="n">1</span>] += w * phi[<span class="n">0</span>]
+</code></pre><div class="loc">demo_big.py, line 97</div><pre class="code"><code><span class="k">def</span> <span class="f">m_step</span>(c, cooc):
+    tc, nc, dc, pc = c
+    te, ne, dz = defaultdict(float), defaultdict(float), defaultdict(float)
+    <span class="k">for</span> (f, e), v <span class="k">in</span> tc.items():
+        te[e] += v
+    <span class="k">for</span> (phi, e), v <span class="k">in</span> nc.items():
+        ne[e] += v
+    <span class="k">for</span> (j, i, l, m), v <span class="k">in</span> dc.items():
+        dz[i, l, m] += v
+    t = {k: (tc.get(k, <span class="n">0.0</span>) / te[k[<span class="n">1</span>]] <span class="k">if</span> te[k[<span class="n">1</span>]] <span class="k">else</span> <span class="n">1</span> / FVOC_N) <span class="k">for</span> k <span class="k">in</span> cooc}
+    <span class="k">return</span> {<span class="s">&quot;t&quot;</span>: t, <span class="s">&quot;n&quot;</span>: {k: v / ne[k[<span class="n">1</span>]] <span class="k">for</span> k, v <span class="k">in</span> nc.items()}, <span class="s">&quot;d&quot;</span>: {k: v / dz[k[<span class="n">1</span>:]] <span class="k">for</span> k, v <span class="k">in</span> dc.items()},
+            <span class="s">&quot;p1&quot;</span>: pc[<span class="n">1</span>] / (pc[<span class="n">0</span>] + pc[<span class="n">1</span>]) <span class="k">if</span> pc[<span class="n">0</span>] + pc[<span class="n">1</span>] <span class="k">else</span> <span class="n">0.5</span>, <span class="s">&quot;n_trained&quot;</span>: <span class="k">True</span>, <span class="s">&quot;d_trained&quot;</span>: <span class="k">True</span>}
+</code></pre></section><section class="cs"><h2>A: every alignment</h2><p class="mut">Lists all (l+1)^m alignments of every pair, scores them, and counts each one in proportion to its score.</p><div class="loc">demo_big.py, line 117</div><pre class="code"><code><span class="k">def</span> <span class="f">job_all</span>(idx):                       <span class="c"># A: E step over all alignments</span>
+    t0, c, scored = time.process_time(), <span class="f">new_counts</span>(), <span class="n">0</span>
+    <span class="k">for</span> k <span class="k">in</span> idx:
+        e, f = PAIRS[k]
+        als = list(itertools.product(range(len(e)), repeat=len(f)))
+        sc = [<span class="f">score</span>(P, e, f, a) <span class="k">for</span> a <span class="k">in</span> als]
+        scored += len(als)
+        Z = sum(sc)
+        <span class="k">if</span> Z:
+            <span class="k">for</span> a, s <span class="k">in</span> zip(als, sc):
+                <span class="k">if</span> s:
+                    <span class="f">add_counts</span>(c, e, f, a, s / Z)
+    <span class="k">return</span> c, scored, time.process_time() - t0
+</code></pre></section><section class="cs"><h2>M1: one round of Model 1</h2><p class="mut">Model 1 only has t. Its counts can be summed word by word, so it never lists alignments.</p><div class="loc">demo_big.py, line 269</div><pre class="code"><code><span class="k">def</span> <span class="f">model1_iter</span>(params):
+    tc = defaultdict(float)
+    t, ops = params[<span class="s">&quot;t&quot;</span>], <span class="n">0</span>
+    <span class="k">for</span> e, f <span class="k">in</span> PAIRS:
+        <span class="k">for</span> fj <span class="k">in</span> f:
+            z = sum(t[fj, ei] <span class="k">for</span> ei <span class="k">in</span> e)
+            ops += len(e)
+            <span class="k">for</span> ei <span class="k">in</span> e:
+                tc[fj, ei] += t[fj, ei] / z
+    te = defaultdict(float)
+    <span class="k">for</span> (fw, ew), v <span class="k">in</span> tc.items():
+        te[ew] += v
+    <span class="k">return</span> {**params, <span class="s">&quot;t&quot;</span>: {k: tc[k] / te[k[<span class="n">1</span>]] <span class="k">for</span> k <span class="k">in</span> t}}, ops
+</code></pre></section><section class="cs"><h2>B1 and B2: hill climbing</h2><p class="mut">Start from Model 1&#x27;s best alignment, try every one-link change (move or swap), keep the best, repeat until nothing improves. Then count only the peak and its neighbors. B2 also climbs with one link held fixed (pegging).</p><div class="loc">demo_big.py, line 156</div><pre class="code"><code><span class="k">def</span> <span class="f">neighbors</span>(a, l, peg=<span class="k">None</span>):
+    m = len(a)
+    <span class="k">for</span> j <span class="k">in</span> range(m):
+        <span class="k">if</span> j == peg:
+            <span class="k">continue</span>
+        <span class="k">for</span> i <span class="k">in</span> range(l + <span class="n">1</span>):
+            <span class="k">if</span> i != a[j]:
+                <span class="k">yield</span> a[:j] + (i,) + a[j + <span class="n">1</span>:]
+    <span class="k">for</span> j <span class="k">in</span> range(m):
+        <span class="k">for</span> k <span class="k">in</span> range(j + <span class="n">1</span>, m):
+            <span class="k">if</span> a[j] != a[k] <span class="k">and</span> peg <span class="k">not</span> <span class="k">in</span> (j, k):
+                b = list(a)
+                b[j], b[k] = b[k], b[j]
+                <span class="k">yield</span> tuple(b)
+</code></pre><div class="loc">demo_big.py, line 172</div><pre class="code"><code><span class="k">def</span> <span class="f">climb</span>(e, f, a, cache, peg=<span class="k">None</span>):
+    l = len(e) - <span class="n">1</span>
+
+    <span class="k">def</span> s(x):
+        <span class="k">if</span> x <span class="k">not</span> <span class="k">in</span> cache:
+            cache[x] = <span class="f">score</span>(P, e, f, x)
+        <span class="k">return</span> cache[x]
+    cur = s(a)
+    <span class="k">while</span> <span class="k">True</span>:
+        best, bs = <span class="k">None</span>, cur
+        <span class="k">for</span> b <span class="k">in</span> <span class="f">neighbors</span>(a, l, peg):
+            v = s(b)
+            <span class="k">if</span> v &gt; bs:
+                best, bs = b, v
+        <span class="k">if</span> best <span class="k">is</span> <span class="k">None</span>:
+            <span class="k">return</span> a
+        a, cur = best, bs
+</code></pre><div class="loc">demo_big.py, line 191</div><pre class="code"><code><span class="k">def</span> <span class="f">job_hill</span>(arg):                      <span class="c"># B: hill climbing + neighborhood counts</span>
+    idx, peg = arg
+    t0, c, scored, npk, nsub = time.process_time(), <span class="f">new_counts</span>(), <span class="n">0</span>, <span class="n">0</span>, <span class="n">0</span>
+    t = P[<span class="s">&quot;t&quot;</span>]
+    <span class="k">for</span> k <span class="k">in</span> idx:
+        e, f = PAIRS[k]
+        l, m, cache = len(e) - <span class="n">1</span>, len(f), {}
+        start = tuple(max(range(l + <span class="n">1</span>), key=<span class="k">lambda</span> i: t.get((fj, e[i]), <span class="n">0.0</span>)) <span class="k">for</span> fj <span class="k">in</span> f)   <span class="c"># §32</span>
+        peaks = {<span class="f">climb</span>(e, f, start, cache)}
+        <span class="k">if</span> peg:
+            <span class="k">for</span> j <span class="k">in</span> range(m):
+                <span class="k">for</span> i <span class="k">in</span> range(l + <span class="n">1</span>):
+                    peaks.add(<span class="f">climb</span>(e, f, start[:j] + (i,) + start[j + <span class="n">1</span>:], cache, peg=j))
+        subset = set()
+        <span class="k">for</span> pk <span class="k">in</span> peaks:
+            subset.add(pk)
+            subset.update(<span class="f">neighbors</span>(pk, l))
+        <span class="k">for</span> x <span class="k">in</span> subset:
+            <span class="k">if</span> x <span class="k">not</span> <span class="k">in</span> cache:
+                cache[x] = <span class="f">score</span>(P, e, f, x)
+        scored += len(cache)
+        npk += len(peaks)
+        nsub += len(subset)
+        Z = sum(cache[x] <span class="k">for</span> x <span class="k">in</span> subset)
+        <span class="k">if</span> Z:
+            <span class="k">for</span> x <span class="k">in</span> subset:
+                <span class="k">if</span> cache[x]:
+                    <span class="f">add_counts</span>(c, e, f, x, cache[x] / Z)
+    <span class="k">return</span> c, scored, npk, nsub, time.process_time() - t0
+</code></pre></section><section class="cs"><h2>Perplexity</h2><p class="mut">For measuring only: P(f | e) summed over every alignment of every pair, then 2^(−Σ log₂ P(f | e) / N). B never uses it to train.</p><div class="loc">demo_big.py, line 132</div><pre class="code"><code><span class="k">def</span> <span class="f">job_eval</span>(idx):                      <span class="c"># exact P(f|e) and best alignment, for measuring only</span>
+    logp, best, zero = <span class="n">0.0</span>, {}, <span class="n">0</span>
+    model1 = P.get(<span class="s">&quot;model1&quot;</span>)
+    <span class="k">for</span> k <span class="k">in</span> idx:
+        e, f = PAIRS[k]
+        tot, top, arg = <span class="n">0.0</span>, -<span class="n">1.0</span>, <span class="k">None</span>
+        <span class="k">for</span> a <span class="k">in</span> itertools.product(range(len(e)), repeat=len(f)):
+            <span class="k">if</span> model1:
+                s = <span class="n">1</span> / len(e) ** len(f)
+                <span class="k">for</span> j, i <span class="k">in</span> enumerate(a):
+                    s *= P[<span class="s">&quot;t&quot;</span>].get((f[j], e[i]), <span class="n">0.0</span>)
+            <span class="k">else</span>:
+                s = <span class="f">score</span>(P, e, f, a)
+            tot += s
+            <span class="k">if</span> s &gt; top:
+                top, arg = s, a
+        <span class="k">if</span> tot &gt; <span class="n">0</span>:
+            logp += math.log2(tot)
+        <span class="k">else</span>:
+            zero += <span class="n">1</span>
+        best[k] = arg
+    <span class="k">return</span> logp, best, zero
+</code></pre><div class="loc">demo_big.py, line 242</div><pre class="code"><code><span class="k">def</span> <span class="f">evaluate</span>(params, parts, workers):
+    <span class="k">if</span> SKIP_EVAL:
+        <span class="k">return</span> {<span class="s">&quot;pp&quot;</span>: float(<span class="s">&quot;nan&quot;</span>)}
+    res = <span class="f">run_pool</span>(<span class="f">job_eval</span>, params, parts, workers)
+    logp = sum(r[<span class="n">0</span>] <span class="k">for</span> r <span class="k">in</span> res)
+    best = {}
+    <span class="k">for</span> r <span class="k">in</span> res:
+        best.update(r[<span class="n">1</span>])
+    out = {<span class="s">&quot;pp&quot;</span>: <span class="n">2</span> ** (-logp / N_WORDS), <span class="s">&quot;zero_prob_pairs&quot;</span>: sum(r[<span class="n">2</span>] <span class="k">for</span> r <span class="k">in</span> res)}
+    <span class="k">global</span> LAST_BEST
+    LAST_BEST = [list(best[k]) <span class="k">if</span> best.get(k) <span class="k">is</span> <span class="k">not</span> <span class="k">None</span> <span class="k">else</span> <span class="k">None</span> <span class="k">for</span> k <span class="k">in</span> range(len(PAIRS))]
+    <span class="k">if</span> GOLD:
+        right = sum(<span class="n">1</span> <span class="k">for</span> k, g <span class="k">in</span> enumerate(GOLD) <span class="k">for</span> j, i <span class="k">in</span> enumerate(best[k]) <span class="k">if</span> i == g[j])
+        out[<span class="s">&quot;acc&quot;</span>] = right / N_WORDS
+        out[<span class="s">&quot;viterbi&quot;</span>] = [list(best[k]) <span class="k">for</span> k <span class="k">in</span> range(len(PAIRS))]
+    <span class="k">return</span> out
+</code></pre></section><section class="cs"><h2>The rounds</h2><p class="mut">M1, A, B1 and B2 one after another. Each keeps going until perplexity improves by less than 0.1% in a round, and saves its parameters after every round.</p><div class="loc">demo_big.py, line 364</div><pre class="code"><code><span class="c"># M1: Model 1 alone</span>
+<span class="k">if</span> a.m1:
+    params, L, it = <span class="f">uniform</span>(cooc), [], <span class="n">0</span>
+    <span class="k">while</span> more(L, <span class="n">0</span>, ITERS_A):
+        it += <span class="n">1</span>
+        w0, c0 = time.time(), time.process_time()
+        params, ops = <span class="f">model1_iter</span>(params)
+        r = {<span class="s">&quot;it&quot;</span>: it, <span class="s">&quot;phase&quot;</span>: <span class="s">&quot;Model 1&quot;</span>, <span class="s">&quot;scored&quot;</span>: ops, <span class="s">&quot;cpu&quot;</span>: time.process_time() - c0, <span class="s">&quot;wall&quot;</span>: time.time() - w0}
+        r.update(<span class="f">evaluate</span>({**params, <span class="s">&quot;model1&quot;</span>: <span class="k">True</span>}, parts, W))
+        r[<span class="s">&quot;watch&quot;</span>] = <span class="f">watch</span>(params)
+        L.append(r)
+        log(<span class="s">&quot;M1&quot;</span>, r)
+        snap(<span class="s">&quot;M1&quot;</span>, it, params, <span class="k">True</span>)
+    res[<span class="s">&quot;M1&quot;</span>] = L
+    saved[<span class="s">&quot;M1&quot;</span>] = {**params, <span class="s">&quot;model1&quot;</span>: <span class="k">True</span>}
+
+<span class="c"># A</span>
+params, L = <span class="f">uniform</span>(cooc), []
+it = <span class="n">0</span>
+<span class="k">while</span> more(L, <span class="n">0</span>, ITERS_A):
+    it += <span class="n">1</span>
+    w0 = time.time()
+    out = <span class="f">run_pool</span>(<span class="f">job_all</span>, params, parts, W)
+    c = <span class="f">new_counts</span>()
+    <span class="k">for</span> r <span class="k">in</span> out:
+        <span class="f">merge</span>(c, r[<span class="n">0</span>])
+    params = <span class="f">m_step</span>(c, cooc)
+    r = {<span class="s">&quot;it&quot;</span>: it, <span class="s">&quot;phase&quot;</span>: <span class="s">&quot;Model 3&quot;</span>, <span class="s">&quot;scored&quot;</span>: sum(x[<span class="n">1</span>] <span class="k">for</span> x <span class="k">in</span> out), <span class="s">&quot;cpu&quot;</span>: sum(x[<span class="n">2</span>] <span class="k">for</span> x <span class="k">in</span> out), <span class="s">&quot;wall&quot;</span>: time.time() - w0}
+    r.update(<span class="f">evaluate</span>(params, parts, W))
+    r[<span class="s">&quot;watch&quot;</span>] = <span class="f">watch</span>(params)
+    L.append(r)
+    log(<span class="s">&quot;A&quot;</span>, r)
+    snap(<span class="s">&quot;A&quot;</span>, it, params)
+res[<span class="s">&quot;A&quot;</span>] = L
+saved[<span class="s">&quot;A&quot;</span>] = params
+
+<span class="c"># B1, B2</span>
+<span class="k">for</span> tag, peg <span class="k">in</span> ((<span class="s">&quot;B1&quot;</span>, <span class="k">False</span>), (<span class="s">&quot;B2&quot;</span>, <span class="k">True</span>)):
+    params, L = <span class="f">uniform</span>(cooc), []
+    <span class="k">for</span> it <span class="k">in</span> range(<span class="n">1</span>, ITERS_M1 + <span class="n">1</span>):
+        w0, c0 = time.time(), time.process_time()
+        params, ops = <span class="f">model1_iter</span>(params)
+        r = {<span class="s">&quot;it&quot;</span>: it, <span class="s">&quot;phase&quot;</span>: <span class="s">&quot;Model 1&quot;</span>, <span class="s">&quot;scored&quot;</span>: ops, <span class="s">&quot;cpu&quot;</span>: time.process_time() - c0, <span class="s">&quot;wall&quot;</span>: time.time() - w0}
+        r.update(<span class="f">evaluate</span>({**params, <span class="s">&quot;model1&quot;</span>: <span class="k">True</span>}, parts, W))
+        r[<span class="s">&quot;watch&quot;</span>] = <span class="f">watch</span>(params)
+        L.append(r)
+        log(tag, r)
+        snap(tag, it, params, <span class="k">True</span>)
+    params = {**<span class="f">uniform</span>(cooc), <span class="s">&quot;t&quot;</span>: params[<span class="s">&quot;t&quot;</span>]}
+    it = ITERS_M1
+    <span class="k">while</span> more(L, ITERS_M1, ITERS_M3):
+        it += <span class="n">1</span>
+        w0 = time.time()
+        out = <span class="f">run_pool</span>(<span class="f">job_hill</span>, params, [(p, peg) <span class="k">for</span> p <span class="k">in</span> parts], W)
+        c = <span class="f">new_counts</span>()
+        <span class="k">for</span> x <span class="k">in</span> out:
+            <span class="f">merge</span>(c, x[<span class="n">0</span>])
+        params = <span class="f">m_step</span>(c, cooc)
+        r = {<span class="s">&quot;it&quot;</span>: it, <span class="s">&quot;phase&quot;</span>: <span class="s">&quot;Model 3&quot;</span>, <span class="s">&quot;scored&quot;</span>: sum(x[<span class="n">1</span>] <span class="k">for</span> x <span class="k">in</span> out), <span class="s">&quot;peaks&quot;</span>: sum(x[<span class="n">2</span>] <span class="k">for</span> x <span class="k">in</span> out),
+             <span class="s">&quot;subset&quot;</span>: sum(x[<span class="n">3</span>] <span class="k">for</span> x <span class="k">in</span> out), <span class="s">&quot;cpu&quot;</span>: sum(x[<span class="n">4</span>] <span class="k">for</span> x <span class="k">in</span> out), <span class="s">&quot;wall&quot;</span>: time.time() - w0}
+        r.update(<span class="f">evaluate</span>(params, parts, W))
+        r[<span class="s">&quot;watch&quot;</span>] = <span class="f">watch</span>(params)
+        L.append(r)
+        log(tag, r)
+        snap(tag, it, params)
+    res[tag] = L
+    saved[tag] = params
+</code></pre></section><section class="cs"><h2>Translation search (Try page, JavaScript)</h2><p class="mut">For an English sentence e: start with each English word&#x27;s most likely French words, then keep replacing, adding, removing or swapping one French word while the best-alignment score rises.</p><pre class="code"><code><span class="k">function</span> viterbi(R_, ei, fi, l, m) {   <span class="c">// best alignment by hill climbing (moves and swaps), from each word&#x27;s best t</span>
+  <span class="k">let</span> a = fi.map((f) =&gt; { <span class="k">let</span> b = 0, bv = -1; <span class="k">for</span> (<span class="k">let</span> i = 0; i &lt;= l; i++) { <span class="k">const</span> v = R_.t.get(f * PARAMS.NE + ei[i]) || 0; <span class="k">if</span> (v &gt; bv) { bv = v; b = i; } } <span class="k">return</span> b; });
+  <span class="k">let</span> cur = score(R_, ei, fi, l, m, a);
+  <span class="k">for</span> (;;) {
+    <span class="k">let</span> best = null, bs = cur;
+    <span class="k">for</span> (<span class="k">let</span> j = 0; j &lt; m; j++) <span class="k">for</span> (<span class="k">let</span> i = 0; i &lt;= l; i++) <span class="k">if</span> (i !== a[j]) { <span class="k">const</span> b = a.slice(); b[j] = i; <span class="k">const</span> v = score(R_, ei, fi, l, m, b); <span class="k">if</span> (v &gt; bs) { bs = v; best = b; } }
+    <span class="k">for</span> (<span class="k">let</span> j = 0; j &lt; m; j++) <span class="k">for</span> (<span class="k">let</span> k = j + 1; k &lt; m; k++) <span class="k">if</span> (a[j] !== a[k]) { <span class="k">const</span> b = a.slice(); [b[j], b[k]] = [b[k], b[j]]; <span class="k">const</span> v = score(R_, ei, fi, l, m, b); <span class="k">if</span> (v &gt; bs) { bs = v; best = b; } }
+    <span class="k">if</span> (!best) <span class="k">return</span> [cur, a];
+    a = best; cur = bs;
+  }
+}
+<span class="k">function</span> decodeEF(R_, ei, l) {
+  <span class="k">const</span> pool = [...<span class="k">new</span> Set(ei.flatMap((e) =&gt; (R_.byE.get(e) || []).slice(0, 4).map(([f]) =&gt; f)))];
+  <span class="k">let</span> f = [];
+  <span class="k">const</span> m1 = R_.model === 1;   <span class="c">// Model 1 has no fertility: keep one French word per English word</span>
+  <span class="k">for</span> (<span class="k">let</span> i = 1; i &lt;= l; i++) {   <span class="c">// start: each English word makes its most likely number <span class="k">of</span> French words, its most likely ones</span>
+    <span class="k">let</span> phi = 1, pv = -1;
+    <span class="k">if</span> (!m1) <span class="k">for</span> (<span class="k">let</span> p = 0; p &lt;= PARAMS.maxf; p++) { <span class="k">const</span> v = R_.n.get(ei[i] * PARAMS.NF + p) || 0; <span class="k">if</span> (v &gt; pv) { pv = v; phi = p; } }
+    f.push(...(R_.byE.get(ei[i]) || []).slice(0, phi).map(([w]) =&gt; w));
+  }
+  <span class="k">if</span> (!f.length) f = [pool[0]];
+  <span class="k">const</span> seen = <span class="k">new</span> Map();   <span class="c">// every sentence the search scored -&gt; its P(f, a | e)</span>
+  <span class="k">const</span> S = (x) =&gt; { <span class="k">const</span> k = x.join(&quot;,&quot;); <span class="k">if</span> (seen.has(k)) <span class="k">return</span> seen.get(k); <span class="k">const</span> v = x.length ? viterbi(R_, ei, x, l, x.length)[0] : 0; seen.set(k, v); <span class="k">return</span> v; };
+  <span class="k">let</span> cur = S(f);
+  <span class="k">for</span> (<span class="k">let</span> round = 0; round &lt; 40; round++) {
+    <span class="k">let</span> best = null, bs = cur;
+    <span class="k">const</span> tryF = (x) =&gt; { <span class="k">const</span> v = S(x); <span class="k">if</span> (v &gt; bs) { bs = v; best = x; } };
+    <span class="k">for</span> (<span class="k">let</span> j = 0; j &lt; f.length; j++) <span class="k">for</span> (<span class="k">const</span> w <span class="k">of</span> pool) <span class="k">if</span> (w !== f[j]) { <span class="k">const</span> x = f.slice(); x[j] = w; tryF(x); }
+    <span class="k">if</span> (!m1 &amp;&amp; f.length &lt; 10) <span class="k">for</span> (<span class="k">let</span> j = 0; j &lt;= f.length; j++) <span class="k">for</span> (<span class="k">const</span> w <span class="k">of</span> pool) { <span class="k">const</span> x = f.slice(); x.splice(j, 0, w); tryF(x); }
+    <span class="k">if</span> (!m1 &amp;&amp; f.length &gt; 1) <span class="k">for</span> (<span class="k">let</span> j = 0; j &lt; f.length; j++) { <span class="k">const</span> x = f.slice(); x.splice(j, 1); tryF(x); }
+    <span class="k">for</span> (<span class="k">let</span> j = 0; j &lt; f.length; j++) <span class="k">for</span> (<span class="k">let</span> k = j + 1; k &lt; f.length; k++) <span class="k">if</span> (f[j] !== f[k]) { <span class="k">const</span> x = f.slice(); [x[j], x[k]] = [x[k], x[j]]; tryF(x); }
+    <span class="k">if</span> (!best) <span class="k">break</span>;
+    f = best; cur = bs;
+  }
+  <span class="k">const</span> [s, a] = viterbi(R_, ei, f, l, f.length);
+  <span class="k">const</span> top = [...seen].filter(([, v]) =&gt; v &gt; 0).sort((p, q) =&gt; q[1] - p[1]).slice(0, 10).map(([k, v]) =&gt; ({ f: k.split(&quot;,&quot;).map(Number), s: v }));
+  <span class="k">return</span> { f, a, s, top };
+}</code></pre></section>
+<details><summary>Whole file</summary><pre class="code"><code><span class="s">&quot;&quot;&quot;Demo on a real corpus: train IBM Model 3 two ways and compare (Knight workbook §28-33). Same method as demo.py,
+but t is stored only for word pairs that occur together, and the work is split over several CPUs.
+
+  A  Model 3 alone: uniform t, n, d, p; EM counts over ALL (l+1)^m alignments of every pair.
+  B  The §33 plan: Model 1 EM (factored, §31) -&gt; Model 1 best alignment (§32) -&gt; hill climbing with Model 3
+     -&gt; counts only over the neighborhood of the peak(s).  B1 = one climb; B2 = one climb + pegging.
+
+Measured: PP (each method&#x27;s own Model 3, P(f|e) summed exactly over all alignments, only to measure),
+scored (alignments the training step scored), cpu (CPU seconds of training summed over all workers = time on 1 CPU),
+wall (seconds on the clock with the workers).
+
+  python3 demo_big.py --corpus tatoeba_pairs.json --workers 10   -&gt; results_tatoeba.json
+  python3 demo_big.py --toy --workers 2                          -&gt; results_toy_check.json (must match demo.py)
+&quot;&quot;&quot;</span>
+<span class="k">import</span> argparse
+<span class="k">import</span> itertools
+<span class="k">import</span> json
+<span class="k">import</span> math
+<span class="k">import</span> time
+<span class="k">from</span> collections <span class="k">import</span> defaultdict
+<span class="k">from</span> multiprocessing <span class="k">import</span> Pool
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+HERE = Path(__file__).parent
+MAXF = <span class="n">3</span>
+ITERS_A, ITERS_M1, ITERS_M3 = <span class="n">10</span>, <span class="n">5</span>, <span class="n">5</span>
+WATCH = [<span class="s">&quot;not&quot;</span>, <span class="s">&quot;i&quot;</span>, <span class="s">&quot;you&quot;</span>, <span class="s">&quot;is&quot;</span>, <span class="s">&quot;the&quot;</span>, <span class="s">&quot;cat&quot;</span>]
+
+PAIRS, GOLD, FVOC_N, P = [], <span class="k">None</span>, <span class="n">0</span>, <span class="k">None</span>
+
+
+<span class="c"># ------------------------------------------------------------------ parameters (t only for co-occurring words)</span>
+<span class="k">def</span> <span class="f">uniform</span>(cooc):
+    <span class="k">return</span> {<span class="s">&quot;t&quot;</span>: {k: <span class="n">1</span> / FVOC_N <span class="k">for</span> k <span class="k">in</span> cooc}, <span class="s">&quot;n&quot;</span>: {}, <span class="s">&quot;d&quot;</span>: {}, <span class="s">&quot;p1&quot;</span>: <span class="n">0.5</span>}
+
+
+<span class="k">def</span> <span class="f">nget</span>(P, phi, e):
+    v = P[<span class="s">&quot;n&quot;</span>].get((phi, e))
+    <span class="k">return</span> <span class="n">1</span> / (MAXF + <span class="n">1</span>) <span class="k">if</span> v <span class="k">is</span> <span class="k">None</span> <span class="k">and</span> <span class="k">not</span> P.get(<span class="s">&quot;n_trained&quot;</span>) <span class="k">else</span> (v <span class="k">or</span> <span class="n">0.0</span>)
+
+
+<span class="k">def</span> <span class="f">dget</span>(P, j, i, l, m):
+    v = P[<span class="s">&quot;d&quot;</span>].get((j, i, l, m))
+    <span class="k">return</span> <span class="n">1</span> / m <span class="k">if</span> v <span class="k">is</span> <span class="k">None</span> <span class="k">else</span> v       <span class="c"># unseen = uniform (as in demo.py)</span>
+
+
+<span class="k">def</span> <span class="f">score</span>(P, e, f, a):
+    l, m = len(e) - <span class="n">1</span>, len(f)
+    phi = [<span class="n">0</span>] * (l + <span class="n">1</span>)
+    <span class="k">for</span> i <span class="k">in</span> a:
+        phi[i] += <span class="n">1</span>
+    p0n = m - <span class="n">2</span> * phi[<span class="n">0</span>]
+    <span class="k">if</span> p0n &lt; <span class="n">0</span> <span class="k">or</span> max(phi[<span class="n">1</span>:], default=<span class="n">0</span>) &gt; MAXF:
+        <span class="k">return</span> <span class="n">0.0</span>
+    s = math.comb(m - phi[<span class="n">0</span>], phi[<span class="n">0</span>]) * (<span class="n">1</span> - P[<span class="s">&quot;p1&quot;</span>]) ** p0n * P[<span class="s">&quot;p1&quot;</span>] ** phi[<span class="n">0</span>]
+    <span class="k">for</span> i <span class="k">in</span> range(<span class="n">1</span>, l + <span class="n">1</span>):
+        s *= math.factorial(phi[i]) * <span class="f">nget</span>(P, phi[i], e[i])
+        <span class="k">if</span> s == <span class="n">0</span>:
+            <span class="k">return</span> <span class="n">0.0</span>
+    t = P[<span class="s">&quot;t&quot;</span>]
+    <span class="k">for</span> j, i <span class="k">in</span> enumerate(a):
+        s *= t.get((f[j], e[i]), <span class="n">0.0</span>)
+        <span class="k">if</span> i:
+            s *= <span class="f">dget</span>(P, j + <span class="n">1</span>, i, l, m)
+        <span class="k">if</span> s == <span class="n">0</span>:
+            <span class="k">return</span> <span class="n">0.0</span>
+    <span class="k">return</span> s
+
+
+<span class="k">def</span> <span class="f">add_counts</span>(c, e, f, a, w):
+    tc, nc, dc, pc = c
+    l, m = len(e) - <span class="n">1</span>, len(f)
+    phi = [<span class="n">0</span>] * (l + <span class="n">1</span>)
+    <span class="k">for</span> j, i <span class="k">in</span> enumerate(a):
+        phi[i] += <span class="n">1</span>
+        tc[f[j], e[i]] += w
+        <span class="k">if</span> i:
+            dc[j + <span class="n">1</span>, i, l, m] += w
+    <span class="k">for</span> i <span class="k">in</span> range(<span class="n">1</span>, l + <span class="n">1</span>):
+        nc[phi[i], e[i]] += w
+    pc[<span class="n">0</span>] += w * (m - <span class="n">2</span> * phi[<span class="n">0</span>])
+    pc[<span class="n">1</span>] += w * phi[<span class="n">0</span>]
+
+
+<span class="k">def</span> <span class="f">new_counts</span>():
+    <span class="k">return</span> [defaultdict(float), defaultdict(float), defaultdict(float), [<span class="n">0.0</span>, <span class="n">0.0</span>]]
+
+
+<span class="k">def</span> <span class="f">merge</span>(into, c):
+    <span class="k">for</span> k <span class="k">in</span> range(<span class="n">3</span>):
+        <span class="k">for</span> key, v <span class="k">in</span> c[k].items():
+            into[k][key] += v
+    into[<span class="n">3</span>][<span class="n">0</span>] += c[<span class="n">3</span>][<span class="n">0</span>]
+    into[<span class="n">3</span>][<span class="n">1</span>] += c[<span class="n">3</span>][<span class="n">1</span>]
+
+
+<span class="k">def</span> <span class="f">m_step</span>(c, cooc):
+    tc, nc, dc, pc = c
+    te, ne, dz = defaultdict(float), defaultdict(float), defaultdict(float)
+    <span class="k">for</span> (f, e), v <span class="k">in</span> tc.items():
+        te[e] += v
+    <span class="k">for</span> (phi, e), v <span class="k">in</span> nc.items():
+        ne[e] += v
+    <span class="k">for</span> (j, i, l, m), v <span class="k">in</span> dc.items():
+        dz[i, l, m] += v
+    t = {k: (tc.get(k, <span class="n">0.0</span>) / te[k[<span class="n">1</span>]] <span class="k">if</span> te[k[<span class="n">1</span>]] <span class="k">else</span> <span class="n">1</span> / FVOC_N) <span class="k">for</span> k <span class="k">in</span> cooc}
+    <span class="k">return</span> {<span class="s">&quot;t&quot;</span>: t, <span class="s">&quot;n&quot;</span>: {k: v / ne[k[<span class="n">1</span>]] <span class="k">for</span> k, v <span class="k">in</span> nc.items()}, <span class="s">&quot;d&quot;</span>: {k: v / dz[k[<span class="n">1</span>:]] <span class="k">for</span> k, v <span class="k">in</span> dc.items()},
+            <span class="s">&quot;p1&quot;</span>: pc[<span class="n">1</span>] / (pc[<span class="n">0</span>] + pc[<span class="n">1</span>]) <span class="k">if</span> pc[<span class="n">0</span>] + pc[<span class="n">1</span>] <span class="k">else</span> <span class="n">0.5</span>, <span class="s">&quot;n_trained&quot;</span>: <span class="k">True</span>, <span class="s">&quot;d_trained&quot;</span>: <span class="k">True</span>}
+
+
+<span class="c"># ------------------------------------------------------------------ worker jobs (each gets a list of pair indices)</span>
+<span class="k">def</span> <span class="f">_init</span>(params):
+    <span class="k">global</span> P
+    P = params
+
+
+<span class="k">def</span> <span class="f">job_all</span>(idx):                       <span class="c"># A: E step over all alignments</span>
+    t0, c, scored = time.process_time(), <span class="f">new_counts</span>(), <span class="n">0</span>
+    <span class="k">for</span> k <span class="k">in</span> idx:
+        e, f = PAIRS[k]
+        als = list(itertools.product(range(len(e)), repeat=len(f)))
+        sc = [<span class="f">score</span>(P, e, f, a) <span class="k">for</span> a <span class="k">in</span> als]
+        scored += len(als)
+        Z = sum(sc)
+        <span class="k">if</span> Z:
+            <span class="k">for</span> a, s <span class="k">in</span> zip(als, sc):
+                <span class="k">if</span> s:
+                    <span class="f">add_counts</span>(c, e, f, a, s / Z)
+    <span class="k">return</span> c, scored, time.process_time() - t0
+
+
+<span class="k">def</span> <span class="f">job_eval</span>(idx):                      <span class="c"># exact P(f|e) and best alignment, for measuring only</span>
+    logp, best, zero = <span class="n">0.0</span>, {}, <span class="n">0</span>
+    model1 = P.get(<span class="s">&quot;model1&quot;</span>)
+    <span class="k">for</span> k <span class="k">in</span> idx:
+        e, f = PAIRS[k]
+        tot, top, arg = <span class="n">0.0</span>, -<span class="n">1.0</span>, <span class="k">None</span>
+        <span class="k">for</span> a <span class="k">in</span> itertools.product(range(len(e)), repeat=len(f)):
+            <span class="k">if</span> model1:
+                s = <span class="n">1</span> / len(e) ** len(f)
+                <span class="k">for</span> j, i <span class="k">in</span> enumerate(a):
+                    s *= P[<span class="s">&quot;t&quot;</span>].get((f[j], e[i]), <span class="n">0.0</span>)
+            <span class="k">else</span>:
+                s = <span class="f">score</span>(P, e, f, a)
+            tot += s
+            <span class="k">if</span> s &gt; top:
+                top, arg = s, a
+        <span class="k">if</span> tot &gt; <span class="n">0</span>:
+            logp += math.log2(tot)
+        <span class="k">else</span>:
+            zero += <span class="n">1</span>
+        best[k] = arg
+    <span class="k">return</span> logp, best, zero
+
+
+<span class="k">def</span> <span class="f">neighbors</span>(a, l, peg=<span class="k">None</span>):
+    m = len(a)
+    <span class="k">for</span> j <span class="k">in</span> range(m):
+        <span class="k">if</span> j == peg:
+            <span class="k">continue</span>
+        <span class="k">for</span> i <span class="k">in</span> range(l + <span class="n">1</span>):
+            <span class="k">if</span> i != a[j]:
+                <span class="k">yield</span> a[:j] + (i,) + a[j + <span class="n">1</span>:]
+    <span class="k">for</span> j <span class="k">in</span> range(m):
+        <span class="k">for</span> k <span class="k">in</span> range(j + <span class="n">1</span>, m):
+            <span class="k">if</span> a[j] != a[k] <span class="k">and</span> peg <span class="k">not</span> <span class="k">in</span> (j, k):
+                b = list(a)
+                b[j], b[k] = b[k], b[j]
+                <span class="k">yield</span> tuple(b)
+
+
+<span class="k">def</span> <span class="f">climb</span>(e, f, a, cache, peg=<span class="k">None</span>):
+    l = len(e) - <span class="n">1</span>
+
+    <span class="k">def</span> s(x):
+        <span class="k">if</span> x <span class="k">not</span> <span class="k">in</span> cache:
+            cache[x] = <span class="f">score</span>(P, e, f, x)
+        <span class="k">return</span> cache[x]
+    cur = s(a)
+    <span class="k">while</span> <span class="k">True</span>:
+        best, bs = <span class="k">None</span>, cur
+        <span class="k">for</span> b <span class="k">in</span> <span class="f">neighbors</span>(a, l, peg):
+            v = s(b)
+            <span class="k">if</span> v &gt; bs:
+                best, bs = b, v
+        <span class="k">if</span> best <span class="k">is</span> <span class="k">None</span>:
+            <span class="k">return</span> a
+        a, cur = best, bs
+
+
+<span class="k">def</span> <span class="f">job_hill</span>(arg):                      <span class="c"># B: hill climbing + neighborhood counts</span>
+    idx, peg = arg
+    t0, c, scored, npk, nsub = time.process_time(), <span class="f">new_counts</span>(), <span class="n">0</span>, <span class="n">0</span>, <span class="n">0</span>
+    t = P[<span class="s">&quot;t&quot;</span>]
+    <span class="k">for</span> k <span class="k">in</span> idx:
+        e, f = PAIRS[k]
+        l, m, cache = len(e) - <span class="n">1</span>, len(f), {}
+        start = tuple(max(range(l + <span class="n">1</span>), key=<span class="k">lambda</span> i: t.get((fj, e[i]), <span class="n">0.0</span>)) <span class="k">for</span> fj <span class="k">in</span> f)   <span class="c"># §32</span>
+        peaks = {<span class="f">climb</span>(e, f, start, cache)}
+        <span class="k">if</span> peg:
+            <span class="k">for</span> j <span class="k">in</span> range(m):
+                <span class="k">for</span> i <span class="k">in</span> range(l + <span class="n">1</span>):
+                    peaks.add(<span class="f">climb</span>(e, f, start[:j] + (i,) + start[j + <span class="n">1</span>:], cache, peg=j))
+        subset = set()
+        <span class="k">for</span> pk <span class="k">in</span> peaks:
+            subset.add(pk)
+            subset.update(<span class="f">neighbors</span>(pk, l))
+        <span class="k">for</span> x <span class="k">in</span> subset:
+            <span class="k">if</span> x <span class="k">not</span> <span class="k">in</span> cache:
+                cache[x] = <span class="f">score</span>(P, e, f, x)
+        scored += len(cache)
+        npk += len(peaks)
+        nsub += len(subset)
+        Z = sum(cache[x] <span class="k">for</span> x <span class="k">in</span> subset)
+        <span class="k">if</span> Z:
+            <span class="k">for</span> x <span class="k">in</span> subset:
+                <span class="k">if</span> cache[x]:
+                    <span class="f">add_counts</span>(c, e, f, x, cache[x] / Z)
+    <span class="k">return</span> c, scored, npk, nsub, time.process_time() - t0
+
+
+<span class="c"># ------------------------------------------------------------------ driver</span>
+<span class="k">def</span> <span class="f">chunks</span>(n_jobs):
+    cost = sorted(range(len(PAIRS)), key=<span class="k">lambda</span> k: -len(PAIRS[k][<span class="n">0</span>]) ** len(PAIRS[k][<span class="n">1</span>]))
+    out, load = [[] <span class="k">for</span> _ <span class="k">in</span> range(n_jobs)], [<span class="n">0</span>] * n_jobs
+    <span class="k">for</span> k <span class="k">in</span> cost:                      <span class="c"># biggest first, always to the lightest chunk</span>
+        b = load.index(min(load))
+        out[b].append(k)
+        load[b] += len(PAIRS[k][<span class="n">0</span>]) ** len(PAIRS[k][<span class="n">1</span>])
+    <span class="k">return</span> [c <span class="k">for</span> c <span class="k">in</span> out <span class="k">if</span> c]
+
+
+<span class="k">def</span> <span class="f">run_pool</span>(fn, params, args, workers):
+    <span class="k">with</span> Pool(workers, initializer=<span class="f">_init</span>, initargs=(params,)) <span class="k">as</span> pool:
+        <span class="k">return</span> pool.map(fn, args)
+
+
+SKIP_EVAL = <span class="k">False</span>
+LAST_BEST = <span class="k">None</span>
+
+
+<span class="k">def</span> <span class="f">evaluate</span>(params, parts, workers):
+    <span class="k">if</span> SKIP_EVAL:
+        <span class="k">return</span> {<span class="s">&quot;pp&quot;</span>: float(<span class="s">&quot;nan&quot;</span>)}
+    res = <span class="f">run_pool</span>(<span class="f">job_eval</span>, params, parts, workers)
+    logp = sum(r[<span class="n">0</span>] <span class="k">for</span> r <span class="k">in</span> res)
+    best = {}
+    <span class="k">for</span> r <span class="k">in</span> res:
+        best.update(r[<span class="n">1</span>])
+    out = {<span class="s">&quot;pp&quot;</span>: <span class="n">2</span> ** (-logp / N_WORDS), <span class="s">&quot;zero_prob_pairs&quot;</span>: sum(r[<span class="n">2</span>] <span class="k">for</span> r <span class="k">in</span> res)}
+    <span class="k">global</span> LAST_BEST
+    LAST_BEST = [list(best[k]) <span class="k">if</span> best.get(k) <span class="k">is</span> <span class="k">not</span> <span class="k">None</span> <span class="k">else</span> <span class="k">None</span> <span class="k">for</span> k <span class="k">in</span> range(len(PAIRS))]
+    <span class="k">if</span> GOLD:
+        right = sum(<span class="n">1</span> <span class="k">for</span> k, g <span class="k">in</span> enumerate(GOLD) <span class="k">for</span> j, i <span class="k">in</span> enumerate(best[k]) <span class="k">if</span> i == g[j])
+        out[<span class="s">&quot;acc&quot;</span>] = right / N_WORDS
+        out[<span class="s">&quot;viterbi&quot;</span>] = [list(best[k]) <span class="k">for</span> k <span class="k">in</span> range(len(PAIRS))]
+    <span class="k">return</span> out
+
+
+<span class="k">def</span> <span class="f">watch</span>(params):
+    out = {}
+    <span class="k">for</span> ew <span class="k">in</span> WATCH:
+        cand = sorted(((v, f) <span class="k">for</span> (f, e), v <span class="k">in</span> params[<span class="s">&quot;t&quot;</span>].items() <span class="k">if</span> e == ew), reverse=<span class="k">True</span>)[:<span class="n">3</span>]
+        <span class="k">if</span> cand:
+            out[ew] = [[f, round(v, <span class="n">3</span>)] <span class="k">for</span> v, f <span class="k">in</span> cand]
+    <span class="k">return</span> out
+
+
+<span class="k">def</span> <span class="f">model1_iter</span>(params):
+    tc = defaultdict(float)
+    t, ops = params[<span class="s">&quot;t&quot;</span>], <span class="n">0</span>
+    <span class="k">for</span> e, f <span class="k">in</span> PAIRS:
+        <span class="k">for</span> fj <span class="k">in</span> f:
+            z = sum(t[fj, ei] <span class="k">for</span> ei <span class="k">in</span> e)
+            ops += len(e)
+            <span class="k">for</span> ei <span class="k">in</span> e:
+                tc[fj, ei] += t[fj, ei] / z
+    te = defaultdict(float)
+    <span class="k">for</span> (fw, ew), v <span class="k">in</span> tc.items():
+        te[ew] += v
+    <span class="k">return</span> {**params, <span class="s">&quot;t&quot;</span>: {k: tc[k] / te[k[<span class="n">1</span>]] <span class="k">for</span> k <span class="k">in</span> t}}, ops
+
+
+<span class="k">def</span> <span class="f">main</span>():
+    <span class="k">global</span> PAIRS, GOLD, N_WORDS, FVOC_N, SKIP_EVAL
+    ap = argparse.ArgumentParser()
+    ap.add_argument(<span class="s">&quot;--corpus&quot;</span>, default=<span class="s">&quot;tatoeba_pairs.json&quot;</span>)
+    ap.add_argument(<span class="s">&quot;--toy&quot;</span>, action=<span class="s">&quot;store_true&quot;</span>)
+    ap.add_argument(<span class="s">&quot;--workers&quot;</span>, type=int, default=<span class="n">1</span>)
+    ap.add_argument(<span class="s">&quot;--out&quot;</span>, default=<span class="k">None</span>)
+    ap.add_argument(<span class="s">&quot;--save-params&quot;</span>, default=<span class="k">None</span>, help=<span class="s">&quot;also write each run&#x27;s final t, n, d, p1 here&quot;</span>)
+    ap.add_argument(<span class="s">&quot;--skip-eval&quot;</span>, action=<span class="s">&quot;store_true&quot;</span>, help=<span class="s">&quot;no perplexity measuring (training only)&quot;</span>)
+    ap.add_argument(<span class="s">&quot;--converge&quot;</span>, action=<span class="s">&quot;store_true&quot;</span>, help=<span class="s">&quot;Model 3 rounds until PP improves by less than --tol (relative), at most --cap rounds&quot;</span>)
+    ap.add_argument(<span class="s">&quot;--tol&quot;</span>, type=float, default=<span class="n">0.001</span>)
+    ap.add_argument(<span class="s">&quot;--cap&quot;</span>, type=int, default=<span class="n">50</span>)
+    ap.add_argument(<span class="s">&quot;--snaps&quot;</span>, default=<span class="k">None</span>, help=<span class="s">&quot;folder: write every run&#x27;s parameters after every round (&lt;run&gt;_&lt;round&gt;.json)&quot;</span>)
+    ap.add_argument(<span class="s">&quot;--m1&quot;</span>, action=<span class="s">&quot;store_true&quot;</span>, help=<span class="s">&quot;also run M1 = Model 1 alone (same stop rule)&quot;</span>)
+    a = ap.parse_args()
+    SKIP_EVAL = a.skip_eval
+    saved = {}
+    <span class="k">if</span> a.toy:
+        <span class="k">import</span> demo
+        PAIRS = [(e, f) <span class="k">for</span> e, f, _ <span class="k">in</span> demo.PAIRS]
+        GOLD = [g <span class="k">for</span> _, _, g <span class="k">in</span> demo.PAIRS]
+        meta = {<span class="s">&quot;corpus&quot;</span>: <span class="s">&quot;toy (demo.py)&quot;</span>}
+        out_path = HERE / (a.out <span class="k">or</span> <span class="s">&quot;results_toy_check.json&quot;</span>)
+    <span class="k">else</span>:
+        d = json.loads((HERE / a.corpus).read_text())
+        PAIRS = [([<span class="s">&quot;NULL&quot;</span>] + p[<span class="s">&quot;e&quot;</span>], p[<span class="s">&quot;f&quot;</span>]) <span class="k">for</span> p <span class="k">in</span> d[<span class="s">&quot;pairs&quot;</span>]]
+        meta = {<span class="s">&quot;corpus&quot;</span>: d[<span class="s">&quot;source&quot;</span>], <span class="s">&quot;rules&quot;</span>: d[<span class="s">&quot;rules&quot;</span>], <span class="s">&quot;n_pairs&quot;</span>: len(PAIRS)}
+        out_path = HERE / (a.out <span class="k">or</span> <span class="s">&quot;results_tatoeba.json&quot;</span>)
+    N_WORDS = sum(len(f) <span class="k">for</span> _, f <span class="k">in</span> PAIRS)
+    FVOC_N = len({w <span class="k">for</span> _, f <span class="k">in</span> PAIRS <span class="k">for</span> w <span class="k">in</span> f})
+    cooc = sorted({(fw, ew) <span class="k">for</span> e, f <span class="k">in</span> PAIRS <span class="k">for</span> fw <span class="k">in</span> f <span class="k">for</span> ew <span class="k">in</span> e})
+    parts = <span class="f">chunks</span>(max(<span class="n">1</span>, a.workers) * <span class="n">8</span>)
+    W = a.workers
+    print(<span class="s">f&quot;{len(PAIRS)} pairs, {N_WORDS} French words, {len(cooc)} t entries, &quot;</span>
+          <span class="s">f&quot;{sum(len(e) ** len(f) for e, f in PAIRS):,} alignments per full pass, {W} workers&quot;</span>, flush=<span class="k">True</span>)
+    res = {**meta, <span class="s">&quot;n_words&quot;</span>: N_WORDS, <span class="s">&quot;workers&quot;</span>: W, <span class="s">&quot;t_entries&quot;</span>: len(cooc),
+           <span class="s">&quot;all_alignments_per_iter&quot;</span>: sum(len(e) ** len(f) <span class="k">for</span> e, f <span class="k">in</span> PAIRS)}
+
+    <span class="k">def</span> log(tag, r):
+        print(<span class="s">f&#x27;{tag:3} {r[&quot;phase&quot;]:8} it{r[&quot;it&quot;]:&gt;2}  PP {r[&quot;pp&quot;]:9.3f}  scored {r.get(&quot;scored&quot;, 0):&gt;11,}  &#x27;</span>
+              <span class="s">f&#x27;cpu {r.get(&quot;cpu&quot;, 0):8.1f}s  wall {r.get(&quot;wall&quot;, 0):7.1f}s&#x27;</span> + (<span class="s">f&#x27;  acc {r[&quot;acc&quot;]:.2f}&#x27;</span> <span class="k">if</span> <span class="s">&quot;acc&quot;</span> <span class="k">in</span> r <span class="k">else</span> <span class="s">&quot;&quot;</span>), flush=<span class="k">True</span>)
+
+    res[<span class="s">&quot;stop_rule&quot;</span>] = {<span class="s">&quot;tol&quot;</span>: a.tol, <span class="s">&quot;cap&quot;</span>: a.cap} <span class="k">if</span> a.converge <span class="k">else</span> <span class="k">None</span>
+    fw = sorted({f <span class="k">for</span> f, _ <span class="k">in</span> cooc})
+    ew = sorted({e <span class="k">for</span> _, e <span class="k">in</span> cooc})
+    fi, ei = {w: k <span class="k">for</span> k, w <span class="k">in</span> enumerate(fw)}, {w: k <span class="k">for</span> k, w <span class="k">in</span> enumerate(ew)}
+
+    <span class="k">def</span> compact(prm, model1=<span class="k">False</span>, floor=<span class="n">1e-9</span>):    <span class="c"># word lists live in index.json; [f index, e index, value]</span>
+        out = {<span class="s">&quot;t&quot;</span>: [[fi[f], ei[e], float(<span class="s">f&quot;{v:.6g}&quot;</span>)] <span class="k">for</span> (f, e), v <span class="k">in</span> prm[<span class="s">&quot;t&quot;</span>].items() <span class="k">if</span> v &gt; floor]}
+        <span class="k">if</span> model1:
+            out[<span class="s">&quot;model&quot;</span>] = <span class="n">1</span>
+            <span class="k">return</span> out
+        out.update({<span class="s">&quot;model&quot;</span>: <span class="n">3</span>, <span class="s">&quot;n&quot;</span>: [[ei[e], phi, float(<span class="s">f&quot;{v:.6g}&quot;</span>)] <span class="k">for</span> (phi, e), v <span class="k">in</span> prm[<span class="s">&quot;n&quot;</span>].items() <span class="k">if</span> v &gt; floor],
+                    <span class="s">&quot;d&quot;</span>: [[j, i, l, m, float(<span class="s">f&quot;{v:.6g}&quot;</span>)] <span class="k">for</span> (j, i, l, m), v <span class="k">in</span> prm[<span class="s">&quot;d&quot;</span>].items() <span class="k">if</span> v &gt; floor],
+                    <span class="s">&quot;p1&quot;</span>: prm[<span class="s">&quot;p1&quot;</span>]})
+        <span class="k">return</span> out
+
+    snaps = (HERE / a.snaps) <span class="k">if</span> a.snaps <span class="k">else</span> <span class="k">None</span>
+    <span class="k">if</span> snaps:
+        snaps.mkdir(exist_ok=<span class="k">True</span>)
+        (snaps / <span class="s">&quot;index.json&quot;</span>).write_text(json.dumps({<span class="s">&quot;fvocab&quot;</span>: fw, <span class="s">&quot;evocab&quot;</span>: ew, <span class="s">&quot;maxf&quot;</span>: MAXF}, ensure_ascii=<span class="k">False</span>, separators=(<span class="s">&quot;,&quot;</span>, <span class="s">&quot;:&quot;</span>)))
+
+    <span class="k">def</span> snap(tag, it, prm, model1=<span class="k">False</span>):
+        <span class="k">if</span> snaps:
+            (snaps / <span class="s">f&quot;{tag}_{it}.json&quot;</span>).write_text(json.dumps(compact(prm, model1), separators=(<span class="s">&quot;,&quot;</span>, <span class="s">&quot;:&quot;</span>)))
+            <span class="k">if</span> LAST_BEST <span class="k">is</span> <span class="k">not</span> <span class="k">None</span>:   <span class="c"># best alignment of every pair after this round, in corpus order</span>
+                (snaps / <span class="s">f&quot;{tag}_{it}_best_alignments.json&quot;</span>).write_text(json.dumps(LAST_BEST, separators=(<span class="s">&quot;,&quot;</span>, <span class="s">&quot;:&quot;</span>)))
+
+
+    <span class="k">def</span> more(L, first, fixed):      <span class="c"># keep going? fixed count, or until PP stops improving</span>
+        k = len(L) - first          <span class="c"># Model 3 rounds done so far</span>
+        <span class="k">if</span> <span class="k">not</span> a.converge:
+            <span class="k">return</span> k &lt; fixed
+        <span class="k">if</span> k &gt;= a.cap:
+            <span class="k">return</span> <span class="k">False</span>
+        <span class="k">if</span> k &lt; <span class="n">2</span>:
+            <span class="k">return</span> <span class="k">True</span>
+        prev, cur = L[-<span class="n">2</span>][<span class="s">&quot;pp&quot;</span>], L[-<span class="n">1</span>][<span class="s">&quot;pp&quot;</span>]
+        <span class="k">return</span> (prev - cur) / prev &gt;= a.tol
+
+    <span class="c"># M1: Model 1 alone</span>
+    <span class="k">if</span> a.m1:
+        params, L, it = <span class="f">uniform</span>(cooc), [], <span class="n">0</span>
+        <span class="k">while</span> more(L, <span class="n">0</span>, ITERS_A):
+            it += <span class="n">1</span>
+            w0, c0 = time.time(), time.process_time()
+            params, ops = <span class="f">model1_iter</span>(params)
+            r = {<span class="s">&quot;it&quot;</span>: it, <span class="s">&quot;phase&quot;</span>: <span class="s">&quot;Model 1&quot;</span>, <span class="s">&quot;scored&quot;</span>: ops, <span class="s">&quot;cpu&quot;</span>: time.process_time() - c0, <span class="s">&quot;wall&quot;</span>: time.time() - w0}
+            r.update(<span class="f">evaluate</span>({**params, <span class="s">&quot;model1&quot;</span>: <span class="k">True</span>}, parts, W))
+            r[<span class="s">&quot;watch&quot;</span>] = <span class="f">watch</span>(params)
+            L.append(r)
+            log(<span class="s">&quot;M1&quot;</span>, r)
+            snap(<span class="s">&quot;M1&quot;</span>, it, params, <span class="k">True</span>)
+        res[<span class="s">&quot;M1&quot;</span>] = L
+        saved[<span class="s">&quot;M1&quot;</span>] = {**params, <span class="s">&quot;model1&quot;</span>: <span class="k">True</span>}
+
+    <span class="c"># A</span>
+    params, L = <span class="f">uniform</span>(cooc), []
+    it = <span class="n">0</span>
+    <span class="k">while</span> more(L, <span class="n">0</span>, ITERS_A):
+        it += <span class="n">1</span>
+        w0 = time.time()
+        out = <span class="f">run_pool</span>(<span class="f">job_all</span>, params, parts, W)
+        c = <span class="f">new_counts</span>()
+        <span class="k">for</span> r <span class="k">in</span> out:
+            <span class="f">merge</span>(c, r[<span class="n">0</span>])
+        params = <span class="f">m_step</span>(c, cooc)
+        r = {<span class="s">&quot;it&quot;</span>: it, <span class="s">&quot;phase&quot;</span>: <span class="s">&quot;Model 3&quot;</span>, <span class="s">&quot;scored&quot;</span>: sum(x[<span class="n">1</span>] <span class="k">for</span> x <span class="k">in</span> out), <span class="s">&quot;cpu&quot;</span>: sum(x[<span class="n">2</span>] <span class="k">for</span> x <span class="k">in</span> out), <span class="s">&quot;wall&quot;</span>: time.time() - w0}
+        r.update(<span class="f">evaluate</span>(params, parts, W))
+        r[<span class="s">&quot;watch&quot;</span>] = <span class="f">watch</span>(params)
+        L.append(r)
+        log(<span class="s">&quot;A&quot;</span>, r)
+        snap(<span class="s">&quot;A&quot;</span>, it, params)
+    res[<span class="s">&quot;A&quot;</span>] = L
+    saved[<span class="s">&quot;A&quot;</span>] = params
+
+    <span class="c"># B1, B2</span>
+    <span class="k">for</span> tag, peg <span class="k">in</span> ((<span class="s">&quot;B1&quot;</span>, <span class="k">False</span>), (<span class="s">&quot;B2&quot;</span>, <span class="k">True</span>)):
+        params, L = <span class="f">uniform</span>(cooc), []
+        <span class="k">for</span> it <span class="k">in</span> range(<span class="n">1</span>, ITERS_M1 + <span class="n">1</span>):
+            w0, c0 = time.time(), time.process_time()
+            params, ops = <span class="f">model1_iter</span>(params)
+            r = {<span class="s">&quot;it&quot;</span>: it, <span class="s">&quot;phase&quot;</span>: <span class="s">&quot;Model 1&quot;</span>, <span class="s">&quot;scored&quot;</span>: ops, <span class="s">&quot;cpu&quot;</span>: time.process_time() - c0, <span class="s">&quot;wall&quot;</span>: time.time() - w0}
+            r.update(<span class="f">evaluate</span>({**params, <span class="s">&quot;model1&quot;</span>: <span class="k">True</span>}, parts, W))
+            r[<span class="s">&quot;watch&quot;</span>] = <span class="f">watch</span>(params)
+            L.append(r)
+            log(tag, r)
+            snap(tag, it, params, <span class="k">True</span>)
+        params = {**<span class="f">uniform</span>(cooc), <span class="s">&quot;t&quot;</span>: params[<span class="s">&quot;t&quot;</span>]}
+        it = ITERS_M1
+        <span class="k">while</span> more(L, ITERS_M1, ITERS_M3):
+            it += <span class="n">1</span>
+            w0 = time.time()
+            out = <span class="f">run_pool</span>(<span class="f">job_hill</span>, params, [(p, peg) <span class="k">for</span> p <span class="k">in</span> parts], W)
+            c = <span class="f">new_counts</span>()
+            <span class="k">for</span> x <span class="k">in</span> out:
+                <span class="f">merge</span>(c, x[<span class="n">0</span>])
+            params = <span class="f">m_step</span>(c, cooc)
+            r = {<span class="s">&quot;it&quot;</span>: it, <span class="s">&quot;phase&quot;</span>: <span class="s">&quot;Model 3&quot;</span>, <span class="s">&quot;scored&quot;</span>: sum(x[<span class="n">1</span>] <span class="k">for</span> x <span class="k">in</span> out), <span class="s">&quot;peaks&quot;</span>: sum(x[<span class="n">2</span>] <span class="k">for</span> x <span class="k">in</span> out),
+                 <span class="s">&quot;subset&quot;</span>: sum(x[<span class="n">3</span>] <span class="k">for</span> x <span class="k">in</span> out), <span class="s">&quot;cpu&quot;</span>: sum(x[<span class="n">4</span>] <span class="k">for</span> x <span class="k">in</span> out), <span class="s">&quot;wall&quot;</span>: time.time() - w0}
+            r.update(<span class="f">evaluate</span>(params, parts, W))
+            r[<span class="s">&quot;watch&quot;</span>] = <span class="f">watch</span>(params)
+            L.append(r)
+            log(tag, r)
+            snap(tag, it, params)
+        res[tag] = L
+        saved[tag] = params
+    <span class="k">if</span> <span class="k">not</span> SKIP_EVAL:
+        out_path.write_text(json.dumps(res, ensure_ascii=<span class="k">False</span>, indent=<span class="n">1</span>))
+        print(<span class="s">&quot;wrote&quot;</span>, out_path.name)
+    <span class="k">if</span> a.save_params:   <span class="c"># compact: word lists + [f index, e index, value]</span>
+        dump = {<span class="s">&quot;fvocab&quot;</span>: fw, <span class="s">&quot;evocab&quot;</span>: ew, <span class="s">&quot;maxf&quot;</span>: MAXF, <span class="s">&quot;runs&quot;</span>: {}}
+        <span class="k">for</span> tag, prm <span class="k">in</span> saved.items():
+            dump[<span class="s">&quot;runs&quot;</span>][tag] = compact(prm, prm.get(<span class="s">&quot;model1&quot;</span>, <span class="k">False</span>))
+        (HERE / a.save_params).write_text(json.dumps(dump, ensure_ascii=<span class="k">False</span>, separators=(<span class="s">&quot;,&quot;</span>, <span class="s">&quot;:&quot;</span>)))
+        print(<span class="s">&quot;wrote&quot;</span>, a.save_params)
+
+
+<span class="k">if</span> __name__ == <span class="s">&quot;__main__&quot;</span>:
+    <span class="f">main</span>()
+
+</code></pre></details>
+</div></body></html>
