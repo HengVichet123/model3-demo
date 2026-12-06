@@ -89,6 +89,11 @@ td.n{text-align:right;font-family:var(--mono);font-size:14px;white-space:nowrap}
 
 body[data-mode=results] [data-page=try],body[data-mode=try] [data-page=results]{display:none}
 [data-page=try] h2:first-of-type{margin-top:56px}
+.cand{list-style:none;margin:14px 0 0;padding:0;counter-reset:c}
+.cand li{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto;gap:10px;padding:5px 0;font-size:15px;counter-increment:c}
+.cand li::before{content:counter(c);color:var(--mut);font:13px var(--mono);padding-top:2px}
+.cand li+li{border-top:1px solid var(--line)}
+.cand .pv{font:13px var(--mono);color:var(--mut);white-space:nowrap;padding-top:2px}
 </style></head><body data-mode="try"><div class="wrap">
 <nav class="tabs" aria-label="Pages"><a href="index.html">Results</a><a href="try.html" aria-current="page">Try</a><a href="corpus.html">Corpus · 15,213 pairs</a></nav>
 <div data-page="results">
@@ -115,7 +120,7 @@ body[data-mode=results] [data-page=try],body[data-mode=try] [data-page=results]{
 <h1>Try the trained models</h1>
 <p class="mut">The three models trained on the Results page, with their learned t, n, d and p₁. Words outside the training vocabulary are left out.</p>
 <h2 id="tr">Translate English → French</h2>
-<p class="mut">Each model returns the French sentence f with the highest P(f | e). Up to 7 words.</p>
+<p class="mut">The 10 French sentences with the highest P(f, a | e) that each model's search found. Up to 7 English words.</p>
 <div class="tryf" style="grid-template-columns:minmax(0,1fr) auto">
   <label>English<input id="trE" autocomplete="off" value="I don't like the cat."></label>
   <button type="button" id="trGo">Translate</button>
@@ -373,7 +378,8 @@ function decodeEF(R_, ei, l) {
     f.push(...(R_.byE.get(ei[i]) || []).slice(0, phi).map(([w]) => w));
   }
   if (!f.length) f = [pool[0]];
-  const S = (x) => x.length ? viterbi(R_, ei, x, l, x.length)[0] : 0;
+  const seen = new Map();   // every sentence the search scored -> its P(f, a | e)
+  const S = (x) => { const k = x.join(","); if (seen.has(k)) return seen.get(k); const v = x.length ? viterbi(R_, ei, x, l, x.length)[0] : 0; seen.set(k, v); return v; };
   let cur = S(f);
   for (let round = 0; round < 40; round++) {
     let best = null, bs = cur;
@@ -386,7 +392,8 @@ function decodeEF(R_, ei, l) {
     f = best; cur = bs;
   }
   const [s, a] = viterbi(R_, ei, f, l, f.length);
-  return { f, a, s };
+  const top = [...seen].filter(([, v]) => v > 0).sort((p, q) => q[1] - p[1]).slice(0, 10).map(([k, v]) => ({ f: k.split(",").map(Number), s: v }));
+  return { f, a, s, top };
 }
 function translate() {
   try {
@@ -397,10 +404,10 @@ function translate() {
     const e = ["NULL", ...ew], ei = e.map((w) => PARAMS.E.get(w)), l = ew.length;
     $("trMsg").textContent = unk.length ? `Not in training, left out: ${unk.join(", ")}.` : "";
     $("trOut").innerHTML = RUNS.map(([k, name, c]) => {
-      const r = decodeEF(PARAMS.runs[k], ei, l), fw = r.f.map((x) => PARAMS.fvocab[x]);
-      const shown = fw.join(" ").replace(/' /g, "'");
-      return `<div class="pair" style="--c:var(${c})"><h3>${esc(name)}</h3><div class="out">${esc(shown)}</div>${drawA(e, fw, r.a)}
-        <div class="pf">P(f, a | e) = ${sci(r.s)}</div></div>`;
+      const r = decodeEF(PARAMS.runs[k], ei, l);
+      const say = (f) => f.map((x) => PARAMS.fvocab[x]).join(" ").replace(/' /g, "'");
+      return `<div class="pair" style="--c:var(${c})"><h3>${esc(name)}</h3>
+        <ol class="cand">${r.top.map((x) => `<li><span class="fr">${esc(say(x.f))}</span><span class="pv">${sci(x.s)}</span></li>`).join("")}</ol></div>`;
     }).join("");
   } catch (err) { $("trMsg").textContent = "Error: " + err.message; }
 }
