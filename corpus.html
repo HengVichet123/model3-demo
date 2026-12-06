@@ -5,12 +5,12 @@
    Look: plain technical sheet. No cards, sharp corners, Geist + Geist Mono for numbers,
    one isometric figure (the alignment towers) as the picture. */
 :root{color-scheme:light;--bg:#fafafa;--ink:#18181b;--mut:#5b5b63;--line:#e2e2e6;--soft:#f1f1f3;
---navy:#18181b;--A:#b42318;--B1:#1f3a93;--B2:#16803c;--en:#b45309;--fr:#1f5f99;
+--navy:#18181b;--M1:#7a5a00;--A:#b42318;--B1:#1f3a93;--B2:#16803c;--en:#b45309;--fr:#1f5f99;
 --sans:"Geist",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,monospace}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
-.wrap{max-width:1180px;margin:0 auto;padding:28px max(4vw,16px) 96px}
+.wrap{max-width:none;margin:0;padding:28px max(2.5vw,16px) 96px}   /* same full width on every page */
 h1{font-size:clamp(30px,4.2vw,48px);line-height:1.08;letter-spacing:-.025em;font-weight:600;margin:56px 0 14px;max-width:22ch;text-wrap:balance}
 h2{font-size:24px;letter-spacing:-.015em;font-weight:600;margin:88px 0 8px}
 h3{font-weight:600}
@@ -29,7 +29,7 @@ a{color:inherit;text-underline-offset:3px}
 /* isometric towers */
 .iso{margin-top:48px;align-items:end}
 .run svg{display:block;width:min(100%,300px);height:auto;margin-bottom:18px}
-.runs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 40px;margin-top:4px}
+.runs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 40px;margin-top:4px}
 .run h3{margin:0;font-size:15px;color:var(--c)}
 .run .big{font:500 clamp(24px,2.6vw,32px)/1.2 var(--mono);letter-spacing:-.02em;margin:6px 0 0;white-space:nowrap}
 .run .u{font-size:14px;color:var(--mut)}
@@ -88,6 +88,20 @@ td.n{text-align:right;font-family:var(--mono);font-size:14px;white-space:nowrap}
 
 body[data-mode=results] [data-page=try],body[data-mode=try] [data-page=results]{display:none}
 [data-page=try] h2:first-of-type{margin-top:56px}
+.cand{list-style:none;margin:12px 0 0;padding:0;counter-reset:c}
+.cand li{display:grid;grid-template-columns:1.4em minmax(0,1fr) auto;gap:2px 8px;padding:4px 0;font-size:15px;line-height:1.35;counter-increment:c}
+.cand li i{grid-column:2/4;height:3px;display:block;opacity:.55}
+.cand li::before{content:counter(c);color:var(--mut);font:12px var(--mono);padding-top:2px}
+.cand .fr{color:var(--ink)}
+.cand .tag{font:600 10px var(--mono);margin-left:6px;vertical-align:1px}
+.cand .pv{font:11px var(--mono);color:#a1a1aa;white-space:nowrap;padding-top:3px}
+.round{display:flex;align-items:center;gap:16px;margin-top:22px;flex-wrap:wrap}
+.round label{font-weight:500;min-width:6.5em}
+.round input[type=range]{flex:1 1 320px;accent-color:var(--ink);min-height:44px}
+.pair .rh{font:12.5px var(--mono);color:var(--mut);margin-top:2px}
+[data-page=try] .pairs{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 28px}
+@media(max-width:1000px){[data-page=try] .pairs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){[data-page=try] .pairs{grid-template-columns:minmax(0,1fr)}}
 </style></head><body><div class="wrap">
 <nav class="tabs" aria-label="Pages"><a href="index.html">Results</a><a href="try.html">Try</a><a href="corpus.html" aria-current="page">Corpus · 15,213 pairs</a></nav>
 <h1 id="h1">The real corpus for the demo</h1>

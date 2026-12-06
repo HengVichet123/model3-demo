@@ -11,7 +11,7 @@
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
-.wrap{max-width:1180px;margin:0 auto;padding:28px max(4vw,16px) 96px}
+.wrap{max-width:none;margin:0;padding:28px max(2.5vw,16px) 96px}   /* same full width on every page */
 h1{font-size:clamp(30px,4.2vw,48px);line-height:1.08;letter-spacing:-.025em;font-weight:600;margin:56px 0 14px;max-width:22ch;text-wrap:balance}
 h2{font-size:24px;letter-spacing:-.015em;font-weight:600;margin:88px 0 8px}
 h3{font-weight:600}
@@ -30,7 +30,7 @@ a{color:inherit;text-underline-offset:3px}
 /* isometric towers */
 .iso{margin-top:48px;align-items:end}
 .run svg{display:block;width:min(100%,300px);height:auto;margin-bottom:18px}
-.runs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 40px;margin-top:4px}
+.runs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 40px;margin-top:4px}
 .run h3{margin:0;font-size:15px;color:var(--c)}
 .run .big{font:500 clamp(24px,2.6vw,32px)/1.2 var(--mono);letter-spacing:-.02em;margin:6px 0 0;white-space:nowrap}
 .run .u{font-size:14px;color:var(--mut)}
@@ -103,7 +103,6 @@ body[data-mode=results] [data-page=try],body[data-mode=try] [data-page=results]{
 [data-page=try] .pairs{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 28px}
 @media(max-width:1000px){[data-page=try] .pairs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){[data-page=try] .pairs{grid-template-columns:minmax(0,1fr)}}
-body[data-mode=try] .wrap{max-width:none;padding-left:max(2.5vw,16px);padding-right:max(2.5vw,16px)}
 </style></head><body data-mode="try"><div class="wrap">
 <nav class="tabs" aria-label="Pages"><a href="index.html">Results</a><a href="try.html" aria-current="page">Try</a><a href="corpus.html">Corpus · 15,213 pairs</a></nav>
 <div data-page="results">
@@ -168,7 +167,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const fmt = (x) => Math.round(x).toLocaleString("en-US");
 const RUNS = [["A", "A · every alignment", "--A"], ["B1", "B1 · Model 1, then hill climbing", "--B1"], ["B2", "B2 · B1 plus extra climbs", "--B2"]];
 const m3 = (k) => R[k].filter((r) => r.phase === "Model 3");
-const perIt = (k) => { const x = m3(k); return x.reduce((s, r) => s + r.scored, 0) / x.length; };
+const perIt = (k) => { const x = m3(k).length ? m3(k) : R[k]; return x.reduce((s, r) => s + r.scored, 0) / x.length; };   // M1 has only Model 1 rounds
 const last = (k) => R[k][R[k].length - 1];
 const secs = (k) => R[k].reduce((s, r) => s + (r.cpu != null ? r.cpu : r.sec != null ? r.sec : 0), 0);
 const nPairs = () => Array.isArray(R.corpus) ? R.corpus.length : R.n_pairs;
@@ -177,11 +176,11 @@ const ratio = perIt("A") / perIt("B1");
 
 $("title").textContent = `Training IBM Model 3 with ${Math.round(ratio)}× fewer alignments`;
 $("lede").innerHTML = `IBM Model 3 learns how English words become French words from ${fmt(nPairs())} English-French sentence pairs, using EM. Each EM round collects counts over <b>alignments</b>, the ways each French word can link to an English word.
-<br><b style="color:var(--A)">A</b> counts over every alignment. <b style="color:var(--B1)">B1</b> first trains the simpler Model 1, then starts from Model 1's best alignment, changes one link at a time while the Model 3 score rises, and counts only over the alignments around that peak. <b style="color:var(--B2)">B2</b> also climbs from extra starts with one link held fixed.`;
+<br><b style="color:var(--M1)">M1</b> trains only Model 1, which sums over every alignment with a shortcut, word pair by word pair. <b style="color:var(--A)">A</b> counts over every alignment. <b style="color:var(--B1)">B1</b> first trains the simpler Model 1, then starts from Model 1's best alignment, changes one link at a time while the Model 3 score rises, and counts only over the alignments around that peak. <b style="color:var(--B2)">B2</b> also climbs from extra starts with one link held fixed.`;
 
-$("keys").innerHTML = RUNS.map(([k, name, c]) => {
+$("keys").innerHTML = [["M1", "M1 · Model 1 alone", "--M1"], ...RUNS].map(([k, name, c]) => {
   const L = last(k), s = secs(k);
-  return `<div class="run" style="--c:var(${c})">${tower(k, c)}<h3>${esc(name)}</h3><div class="big">${fmt(perIt(k))}</div><div class="u">alignments scored per Model 3 round</div>
+  return `<div class="run" style="--c:var(${c})">${tower(k, c)}<h3>${esc(name)}</h3><div class="big">${fmt(perIt(k))}</div><div class="u">${k === "M1" ? "word pairs scored per round" : "alignments scored per Model 3 round"}</div>
   <dl><dt>perplexity</dt><dd>${L.pp.toFixed(3)}</dd>
   <dt>total CPU time</dt><dd>${s < 120 ? s.toFixed(1) + " s" : (s / 60).toFixed(1) + " min"}</dd>
   <dt>rounds</dt><dd>${[["Model 1", R[k].filter((r) => r.phase === "Model 1").length], ["Model 3", m3(k).length]].filter(([, n]) => n).map(([p, n]) => n + " " + p).join(", ")}</dd></dl></div>`;
