@@ -129,7 +129,7 @@ body[data-mode=results] [data-page=try],body[data-mode=try] [data-page=results]{
 <h1>Try the trained models</h1>
 <div class="round"><label for="rd">Round <b id="rdN">1</b></label><input type="range" id="rd" min="1" max="1" value="1" step="1"><span class="mut" id="rdMax"></span></div>
 <h2 id="tr">Translate English → French</h2>
-<p class="mut">Top 10 by P(f, a | e).</p>
+<p class="mut">Top 10 by P(f | e).</p>
 <div class="tryf" style="grid-template-columns:minmax(0,1fr) auto">
   <label>English<input id="trE" autocomplete="off" value="I don't like the cat."></label>
   <button type="button" id="trGo">Translate</button>
@@ -391,6 +391,14 @@ function viterbi(R_, ei, fi, l, m) {   // best alignment by hill climbing (moves
     a = best; cur = bs;
   }
 }
+function sumAll(R_, ei, fi, l, m) {   // P(f | e): sum of P(f, a | e) over all (l+1)^m alignments
+  const total = (l + 1) ** m, a = new Array(m).fill(0); let tot = 0;
+  for (let x = 0; x < total; x++) {
+    let y = x; for (let j = m - 1; j >= 0; j--) { a[j] = y % (l + 1); y = Math.floor(y / (l + 1)); }
+    tot += score(R_, ei, fi, l, m, a);
+  }
+  return tot;
+}
 function decodeEF(R_, ei, l) {
   const pool = [...new Set(ei.flatMap((e) => (R_.byE.get(e) || []).slice(0, 4).map(([f]) => f)))];
   let f = [];
@@ -408,14 +416,17 @@ function decodeEF(R_, ei, l) {
     let best = null, bs = cur;
     const tryF = (x) => { const v = S(x); if (v > bs) { bs = v; best = x; } };
     for (let j = 0; j < f.length; j++) for (const w of pool) if (w !== f[j]) { const x = f.slice(); x[j] = w; tryF(x); }
-    if (!m1 && f.length < 10) for (let j = 0; j <= f.length; j++) for (const w of pool) { const x = f.slice(); x.splice(j, 0, w); tryF(x); }
+    if (!m1 && f.length < 7) for (let j = 0; j <= f.length; j++) for (const w of pool) { const x = f.slice(); x.splice(j, 0, w); tryF(x); }
     if (!m1 && f.length > 1) for (let j = 0; j < f.length; j++) { const x = f.slice(); x.splice(j, 1); tryF(x); }
     for (let j = 0; j < f.length; j++) for (let k = j + 1; k < f.length; k++) if (f[j] !== f[k]) { const x = f.slice(); [x[j], x[k]] = [x[k], x[j]]; tryF(x); }
     if (!best) break;
     f = best; cur = bs;
   }
   const [s, a] = viterbi(R_, ei, f, l, f.length);
-  const top = [...seen].filter(([, v]) => v > 0).sort((p, q) => q[1] - p[1]).slice(0, 10).map(([k, v]) => ({ f: k.split(",").map(Number), s: v }));
+  // the search ranks by the best alignment (fast); the 30 best are then re-ranked by P(f | e), the sum over all alignments
+  const top = [...seen].filter(([, v]) => v > 0).sort((p, q) => q[1] - p[1]).slice(0, 30)
+    .map(([k]) => { const x = k.split(",").map(Number); return { f: x, s: sumAll(R_, ei, x, l, x.length) }; })
+    .sort((p, q) => q.s - p.s).slice(0, 10);
   return { f, a, s, top };
 }
 function translate() {
@@ -426,7 +437,7 @@ function translate_(S) {
     if (!PARAMS) { if (PARAM_ERR) $("trMsg").textContent = PARAM_ERR; return; }
     const all = tok($("trE").value, false), unk = all.filter((w) => !PARAMS.E.has(w)), ew = all.filter((w) => PARAMS.E.has(w));
     if (!ew.length) { $("trMsg").textContent = all.length ? `None of these words were in training: ${unk.join(", ")}.` : "Type an English sentence."; $("trOut").innerHTML = ""; return; }
-    if (ew.length > 7) { $("trMsg").textContent = "Up to 7 words."; $("trOut").innerHTML = ""; return; }
+    if (ew.length > 5) { $("trMsg").textContent = "Up to 5 words."; $("trOut").innerHTML = ""; return; }
     const e = ["NULL", ...ew], ei = e.map((w) => PARAMS.E.get(w)), l = ew.length;
     $("trMsg").textContent = unk.length ? `Not in training, left out: ${unk.join(", ")}.` : "";
     const say = (f) => f.map((x) => PARAMS.fvocab[x]).join(" ").replace(/' /g, "'");
