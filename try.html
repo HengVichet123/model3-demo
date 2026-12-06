@@ -103,6 +103,7 @@ body[data-mode=results] [data-page=try],body[data-mode=try] [data-page=results]{
 [data-page=try] .pairs{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 28px}
 @media(max-width:1000px){[data-page=try] .pairs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){[data-page=try] .pairs{grid-template-columns:minmax(0,1fr)}}
+body[data-mode=try] .wrap{max-width:none;padding-left:max(2.5vw,16px);padding-right:max(2.5vw,16px)}
 </style></head><body data-mode="try"><div class="wrap">
 <nav class="tabs" aria-label="Pages"><a href="index.html">Results</a><a href="try.html" aria-current="page">Try</a><a href="corpus.html">Corpus · 15,213 pairs</a></nav>
 <div data-page="results">
@@ -439,9 +440,9 @@ function translate_(S) {
       const r = res[i];
       return `<div class="pair" style="--c:var(${c})">${head(k, name)}
         <ol class="cand">${r.top.map((x) => {
-          const sNow = say(x.f), who = tops.filter(([, , s]) => s === sNow);   // which models rank this sentence no. 1
+          const sNow = say(x.f), who = tops.filter(([kk, , s]) => kk !== k && s === sNow);   // which OTHER models rank this sentence no. 1
           const hl = who.length ? ` style="color:var(${who[0][1]});font-weight:600"` : "";   // coloured text, no fill
-          const tags = who.length > 1 || (who.length && who[0][0] !== k) ? who.map(([kk, cc]) => `<b class="tag" style="color:var(${cc})">${kk}</b>`).join("") : "";
+          const tags = who.length ? who.map(([kk, cc]) => `<b class="tag" style="color:var(${cc})">${kk}</b>`).join("") : "";
           return `<li><span class="fr"${hl}>${esc(sNow)}${tags}</span><span class="pv">${x.s.toExponential(1).replace("e", "e")}</span><i style="width:${(x.s / r.top[0].s * 100).toFixed(1)}%;background:var(${c})"></i></li>`;
         }).join("")}</ol></div>`;
     }).join("");
