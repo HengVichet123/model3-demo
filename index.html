@@ -105,6 +105,7 @@ body[data-mode=results] [data-page=try],body[data-mode=try] [data-page=results]{
 @media(max-width:600px){[data-page=try] .pairs{grid-template-columns:minmax(0,1fr)}}
 .candh{font:11px var(--mono);color:var(--mut);text-align:right;margin-top:12px;padding-bottom:4px;border-bottom:1px solid var(--line)}
 .candh + .cand{margin-top:4px}
+.flow{display:block;width:100%;max-width:520px;height:auto;margin:14px 0 22px;font-family:var(--sans,inherit);fill:var(--ink)}
 </style></head><body data-mode="results"><div class="wrap">
 <nav class="tabs" aria-label="Pages"><a href="index.html" aria-current="page">Results</a><a href="try.html">Try</a><a href="corpus.html">Corpus · 15,213 pairs</a><a href="code.html">Code</a></nav>
 <div data-page="results">
@@ -131,6 +132,18 @@ body[data-mode=results] [data-page=try],body[data-mode=try] [data-page=results]{
 <h1>Try the trained models</h1>
 <div class="round"><label for="rd">Round <b id="rdN">1</b></label><input type="range" id="rd" min="1" max="1" value="1" step="1"><span class="mut" id="rdMax"></span></div>
 <h2 id="tr">Translate English → French</h2>
+<svg class="flow" viewBox="0 0 520 130" role="img" aria-label="e goes into the model, which gives French sentences f1 to fn with P(f | e)">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#18181b"/></marker></defs>
+  <text x="20" y="70" font-size="20" font-style="italic">e</text>
+  <line x1="40" y1="64" x2="140" y2="64" stroke="#18181b" stroke-width="1.5" marker-end="url(#ah)"/>
+  <rect x="146" y="34" width="120" height="60" fill="none" stroke="#18181b" stroke-width="1.5"/>
+  <text x="206" y="69" font-size="15" text-anchor="middle">model</text>
+  <line x1="266" y1="64" x2="336" y2="22" stroke="#18181b" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="266" y1="64" x2="336" y2="106" stroke="#18181b" stroke-width="1.5" marker-end="url(#ah)"/>
+  <text x="346" y="27" font-size="16"><tspan font-style="italic">f</tspan><tspan font-size="11" dy="4">1</tspan><tspan dy="-4">, P(</tspan><tspan font-style="italic">f</tspan><tspan font-size="11" dy="4">1</tspan><tspan dy="-4"> | </tspan><tspan font-style="italic">e</tspan>)</text>
+  <text x="372" y="62" font-size="16">⋮</text>
+  <text x="346" y="111" font-size="16"><tspan font-style="italic">f</tspan><tspan font-size="11" dy="4">n</tspan><tspan dy="-4">, P(</tspan><tspan font-style="italic">f</tspan><tspan font-size="11" dy="4">n</tspan><tspan dy="-4"> | </tspan><tspan font-style="italic">e</tspan>)</text>
+</svg>
 <div class="tryf" style="grid-template-columns:minmax(0,1fr) auto">
   <label>English<input id="trE" autocomplete="off" value="I don't like the cat."></label>
   <button type="button" id="trGo">Translate</button>
@@ -430,8 +443,10 @@ function decodeEF(R_, ei, l) {
     .sort((p, q) => q.s - p.s).slice(0, 10);
   return { f, a, s, top };
 }
+let EXACT = null;   // exact top 10 for the example sentences (exact_decode.py): "model|round|sentence" -> [[f ids], P(f | e)]
+const exactNow = () => EXACT ? Promise.resolve(EXACT) : fetch("exact.json").then((r) => r.json()).then((x) => (EXACT = x)).catch(() => (EXACT = {}));
 function translate() {
-  return snapsNow().then((S) => translate_(S)).catch((err) => { $("trMsg").textContent = "Error: " + err.message; });
+  return Promise.all([snapsNow(), exactNow()]).then(([S]) => translate_(S)).catch((err) => { $("trMsg").textContent = "Error: " + err.message; });
 }
 function translate_(S) {
   {
@@ -442,12 +457,14 @@ function translate_(S) {
     const e = ["NULL", ...ew], ei = e.map((w) => PARAMS.E.get(w)), l = ew.length;
     $("trMsg").textContent = unk.length ? `Not in training, left out: ${unk.join(", ")}.` : "";
     const say = (f) => f.map((x) => PARAMS.fvocab[x]).join(" ").replace(/' /g, "'");
-    const res = TRY_RUNS.map(([k]) => decodeEF(S[k], ei, l));
+    const ex = TR_EX.includes($("trE").value.trim()) ? $("trE").value.trim() : null;
+    const exact = (k) => ex && EXACT && EXACT[`${k}|${useRound(k)}|${ex}`];
+    const res = TRY_RUNS.map(([k]) => exact(k) ? { top: exact(k).top.map(([f, s]) => ({ f, s })), exact: true } : decodeEF(S[k], ei, l));
     const tops = TRY_RUNS.map(([k, , c], i) => [k, c, res[i].top.length ? say(res[i].top[0].f) : null]);   // each model's no. 1
     $("trOut").innerHTML = TRY_RUNS.map(([k, name, c], i) => {
       const r = res[i];
       return `<div class="pair" style="--c:var(${c})">${head(k, name)}
-        <div class="candh">P(f | e)</div><ol class="cand">${r.top.map((x) => {
+        <div class="candh">${r.exact ? "P(f | e), every sentence checked" : "P(f | e), partial search"}</div><ol class="cand">${r.top.map((x) => {
           const sNow = say(x.f), who = tops.filter(([kk, , s]) => kk !== k && s === sNow);   // which OTHER models rank this sentence no. 1
           const hl = who.length ? ` style="color:var(${who[0][1]});font-weight:600"` : "";   // coloured text, no fill
           const tags = who.length ? who.map(([kk, cc]) => `<b class="tag" style="color:var(${cc})">${kk}</b>`).join("") : "";

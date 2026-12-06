@@ -105,6 +105,7 @@ body[data-mode=results] [data-page=try],body[data-mode=try] [data-page=results]{
 @media(max-width:600px){[data-page=try] .pairs{grid-template-columns:minmax(0,1fr)}}
 .candh{font:11px var(--mono);color:var(--mut);text-align:right;margin-top:12px;padding-bottom:4px;border-bottom:1px solid var(--line)}
 .candh + .cand{margin-top:4px}
+.flow{display:block;width:100%;max-width:520px;height:auto;margin:14px 0 22px;font-family:var(--sans,inherit);fill:var(--ink)}
 
 .code{font:13px/1.6 var(--mono);background:#f1f1f3;padding:16px 18px;overflow-x:auto;margin:8px 0 0;tab-size:4}
 .code .k{color:#7a3e9d}.code .s{color:#1f6f43}.code .c{color:#8a8a93;font-style:italic}.code .n{color:#b45309}.code .f{color:#1f3a93;font-weight:500}
@@ -406,7 +407,9 @@ saved[<span class="s">&quot;A&quot;</span>] = params
     .map(([k]) =&gt; { <span class="k">const</span> x = k.split(&quot;,&quot;).map(Number); <span class="k">return</span> { f: x, s: sumAll(R_, ei, x, l, x.length) }; })
     .sort((p, q) =&gt; q.s - p.s).slice(0, 10);
   <span class="k">return</span> { f, a, s, top };
-}</code></pre></section>
+}
+<span class="k">let</span> EXACT = null;   <span class="c">// exact top 10 <span class="k">for</span> the example sentences (exact_decode.py): &quot;model|round|sentence&quot; -&gt; [[f ids], P(f | e)]</span>
+<span class="k">const</span> exactNow = () =&gt; EXACT ? Promise.resolve(EXACT) : fetch(&quot;exact.json&quot;).then((r) =&gt; r.json()).then((x) =&gt; (EXACT = x)).catch(() =&gt; (EXACT = {}));</code></pre></section>
 <details><summary>Whole file</summary><pre class="code"><code><span class="s">&quot;&quot;&quot;Demo on a real corpus: train IBM Model 3 two ways and compare (Knight workbook §28-33). Same method as demo.py,
 but t is stored only for word pairs that occur together, and the work is split over several CPUs.
 
