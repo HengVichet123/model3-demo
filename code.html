@@ -103,6 +103,8 @@ body[data-mode=results] [data-page=try],body[data-mode=try] [data-page=results]{
 [data-page=try] .pairs{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 28px}
 @media(max-width:1000px){[data-page=try] .pairs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){[data-page=try] .pairs{grid-template-columns:minmax(0,1fr)}}
+.candh{font:11px var(--mono);color:var(--mut);text-align:right;margin-top:12px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.candh + .cand{margin-top:4px}
 
 .code{font:13px/1.6 var(--mono);background:#f1f1f3;padding:16px 18px;overflow-x:auto;margin:8px 0 0;tab-size:4}
 .code .k{color:#7a3e9d}.code .s{color:#1f6f43}.code .c{color:#8a8a93;font-style:italic}.code .n{color:#b45309}.code .f{color:#1f3a93;font-weight:500}
@@ -367,6 +369,14 @@ saved[<span class="s">&quot;A&quot;</span>] = params
     a = best; cur = bs;
   }
 }
+<span class="k">function</span> sumAll(R_, ei, fi, l, m) {   <span class="c">// P(f | e): sum <span class="k">of</span> P(f, a | e) over all (l+1)^m alignments</span>
+  <span class="k">const</span> total = (l + 1) ** m, a = <span class="k">new</span> Array(m).fill(0); <span class="k">let</span> tot = 0;
+  <span class="k">for</span> (<span class="k">let</span> x = 0; x &lt; total; x++) {
+    <span class="k">let</span> y = x; <span class="k">for</span> (<span class="k">let</span> j = m - 1; j &gt;= 0; j--) { a[j] = y % (l + 1); y = Math.floor(y / (l + 1)); }
+    tot += score(R_, ei, fi, l, m, a);
+  }
+  <span class="k">return</span> tot;
+}
 <span class="k">function</span> decodeEF(R_, ei, l) {
   <span class="k">const</span> pool = [...<span class="k">new</span> Set(ei.flatMap((e) =&gt; (R_.byE.get(e) || []).slice(0, 4).map(([f]) =&gt; f)))];
   <span class="k">let</span> f = [];
@@ -384,14 +394,17 @@ saved[<span class="s">&quot;A&quot;</span>] = params
     <span class="k">let</span> best = null, bs = cur;
     <span class="k">const</span> tryF = (x) =&gt; { <span class="k">const</span> v = S(x); <span class="k">if</span> (v &gt; bs) { bs = v; best = x; } };
     <span class="k">for</span> (<span class="k">let</span> j = 0; j &lt; f.length; j++) <span class="k">for</span> (<span class="k">const</span> w <span class="k">of</span> pool) <span class="k">if</span> (w !== f[j]) { <span class="k">const</span> x = f.slice(); x[j] = w; tryF(x); }
-    <span class="k">if</span> (!m1 &amp;&amp; f.length &lt; 10) <span class="k">for</span> (<span class="k">let</span> j = 0; j &lt;= f.length; j++) <span class="k">for</span> (<span class="k">const</span> w <span class="k">of</span> pool) { <span class="k">const</span> x = f.slice(); x.splice(j, 0, w); tryF(x); }
+    <span class="k">if</span> (!m1 &amp;&amp; f.length &lt; 7) <span class="k">for</span> (<span class="k">let</span> j = 0; j &lt;= f.length; j++) <span class="k">for</span> (<span class="k">const</span> w <span class="k">of</span> pool) { <span class="k">const</span> x = f.slice(); x.splice(j, 0, w); tryF(x); }
     <span class="k">if</span> (!m1 &amp;&amp; f.length &gt; 1) <span class="k">for</span> (<span class="k">let</span> j = 0; j &lt; f.length; j++) { <span class="k">const</span> x = f.slice(); x.splice(j, 1); tryF(x); }
     <span class="k">for</span> (<span class="k">let</span> j = 0; j &lt; f.length; j++) <span class="k">for</span> (<span class="k">let</span> k = j + 1; k &lt; f.length; k++) <span class="k">if</span> (f[j] !== f[k]) { <span class="k">const</span> x = f.slice(); [x[j], x[k]] = [x[k], x[j]]; tryF(x); }
     <span class="k">if</span> (!best) <span class="k">break</span>;
     f = best; cur = bs;
   }
   <span class="k">const</span> [s, a] = viterbi(R_, ei, f, l, f.length);
-  <span class="k">const</span> top = [...seen].filter(([, v]) =&gt; v &gt; 0).sort((p, q) =&gt; q[1] - p[1]).slice(0, 10).map(([k, v]) =&gt; ({ f: k.split(&quot;,&quot;).map(Number), s: v }));
+  <span class="c">// the search ranks by the best alignment (fast); the 30 best are then re-ranked by P(f | e), the sum over all alignments</span>
+  <span class="k">const</span> top = [...seen].filter(([, v]) =&gt; v &gt; 0).sort((p, q) =&gt; q[1] - p[1]).slice(0, 30)
+    .map(([k]) =&gt; { <span class="k">const</span> x = k.split(&quot;,&quot;).map(Number); <span class="k">return</span> { f: x, s: sumAll(R_, ei, x, l, x.length) }; })
+    .sort((p, q) =&gt; q.s - p.s).slice(0, 10);
   <span class="k">return</span> { f, a, s, top };
 }</code></pre></section>
 <details><summary>Whole file</summary><pre class="code"><code><span class="s">&quot;&quot;&quot;Demo on a real corpus: train IBM Model 3 two ways and compare (Knight workbook §28-33). Same method as demo.py,
