@@ -430,8 +430,10 @@ function decodeEF(R_, ei, l) {
     .sort((p, q) => q.s - p.s).slice(0, 10);
   return { f, a, s, top };
 }
+let EXACT = null;   // exact top 10 for the example sentences (exact_decode.py): "model|round|sentence" -> [[f ids], P(f | e)]
+const exactNow = () => EXACT ? Promise.resolve(EXACT) : fetch("exact.json").then((r) => r.json()).then((x) => (EXACT = x)).catch(() => (EXACT = {}));
 function translate() {
-  return snapsNow().then((S) => translate_(S)).catch((err) => { $("trMsg").textContent = "Error: " + err.message; });
+  return Promise.all([snapsNow(), exactNow()]).then(([S]) => translate_(S)).catch((err) => { $("trMsg").textContent = "Error: " + err.message; });
 }
 function translate_(S) {
   {
@@ -442,12 +444,14 @@ function translate_(S) {
     const e = ["NULL", ...ew], ei = e.map((w) => PARAMS.E.get(w)), l = ew.length;
     $("trMsg").textContent = unk.length ? `Not in training, left out: ${unk.join(", ")}.` : "";
     const say = (f) => f.map((x) => PARAMS.fvocab[x]).join(" ").replace(/' /g, "'");
-    const res = TRY_RUNS.map(([k]) => decodeEF(S[k], ei, l));
+    const ex = TR_EX.includes($("trE").value.trim()) ? $("trE").value.trim() : null;
+    const exact = (k) => ex && EXACT && EXACT[`${k}|${useRound(k)}|${ex}`];
+    const res = TRY_RUNS.map(([k]) => exact(k) ? { top: exact(k).top.map(([f, s]) => ({ f, s })), exact: true } : decodeEF(S[k], ei, l));
     const tops = TRY_RUNS.map(([k, , c], i) => [k, c, res[i].top.length ? say(res[i].top[0].f) : null]);   // each model's no. 1
     $("trOut").innerHTML = TRY_RUNS.map(([k, name, c], i) => {
       const r = res[i];
       return `<div class="pair" style="--c:var(${c})">${head(k, name)}
-        <div class="candh">P(f | e)</div><ol class="cand">${r.top.map((x) => {
+        <div class="candh">${r.exact ? "P(f | e), every sentence checked" : "P(f | e), partial search"}</div><ol class="cand">${r.top.map((x) => {
           const sNow = say(x.f), who = tops.filter(([kk, , s]) => kk !== k && s === sNow);   // which OTHER models rank this sentence no. 1
           const hl = who.length ? ` style="color:var(${who[0][1]});font-weight:600"` : "";   // coloured text, no fill
           const tags = who.length ? who.map(([kk, cc]) => `<b class="tag" style="color:var(${cc})">${kk}</b>`).join("") : "";
