@@ -85,8 +85,11 @@ td.n{text-align:right;font-family:var(--mono);font-size:14px;white-space:nowrap}
 .bar input{width:min(100%,420px)}
 
 @media(max-width:820px){.runs,.pairs{grid-template-columns:minmax(0,1fr);gap:28px}.tryf{grid-template-columns:minmax(0,1fr)}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}.fig{height:280px}h2{margin-top:64px}.tk{display:none}.setup{grid-template-columns:minmax(0,1fr)}.setup dd{margin-bottom:8px}}
+
+body[data-mode=results] [data-page=try],body[data-mode=try] [data-page=results]{display:none}
+[data-page=try] h2:first-of-type{margin-top:56px}
 </style></head><body><div class="wrap">
-<nav class="tabs" aria-label="Pages"><a href="index.html" >Results</a><a href="corpus.html" aria-current="page">Corpus · 15,213 pairs</a></nav>
+<nav class="tabs" aria-label="Pages"><a href="index.html">Results</a><a href="try.html">Try</a><a href="corpus.html" aria-current="page">Corpus · 15,213 pairs</a></nav>
 <h1 id="h1">The real corpus for the demo</h1>
 <p class="mut" id="src"></p>
 <div class="nums" id="nums"></div>
