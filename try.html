@@ -126,7 +126,7 @@ body[data-mode=results] [data-page=try],body[data-mode=try] [data-page=results]{
 <p class="mut" id="trMsg"></p>
 <div class="pairs" id="trOut"></div>
 <h2 id="try">Align a sentence pair</h2>
-<p class="mut">Each model's best alignment and P(f | e) for a pair you type.</p>
+<p class="mut">For a pair you type: each model's best alignment a and its P(f, a | e), and P(f | e), the sum over all alignments.</p>
 <div id="tryForm" class="tryf">
   <label>English<input id="tryE" autocomplete="off" value="I don't like the cat."></label>
   <label>French<input id="tryF" autocomplete="off" value="Je n'aime pas le chat."></label>
@@ -351,7 +351,7 @@ function tryAlign_() {
     }
     const ok = tot > 0;
     return `<div class="pair" style="--c:var(${c})"><h3>${esc(name)}</h3>${drawA(e, fw, ok ? best : null)}
-      <div class="pf">P(f | e) = ${sci(tot)}</div></div>`;
+      <div class="pf">P(f, a | e) = ${sci(ok ? top : 0)}<br>P(f | e) = ${sci(tot)}</div></div>`;
   }).join("");
 }
 // no <form>: the artifact viewer blocks form submission. Button, Enter key, and typing all re-align.
