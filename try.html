@@ -89,11 +89,13 @@ td.n{text-align:right;font-family:var(--mono);font-size:14px;white-space:nowrap}
 
 body[data-mode=results] [data-page=try],body[data-mode=try] [data-page=results]{display:none}
 [data-page=try] h2:first-of-type{margin-top:56px}
-.cand{list-style:none;margin:14px 0 0;padding:0;counter-reset:c}
-.cand li{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto;gap:4px 10px;padding:6px 0;font-size:15px;counter-increment:c}
-.cand li i{grid-column:2/4;height:6px;display:block}
-.cand li::before{content:counter(c);color:var(--mut);font:13px var(--mono);padding-top:2px}
-.cand .pv{font:13px var(--mono);color:var(--mut);white-space:nowrap;padding-top:2px}
+.cand{list-style:none;margin:12px 0 0;padding:0;counter-reset:c}
+.cand li{display:grid;grid-template-columns:1.4em minmax(0,1fr) auto;gap:2px 8px;padding:4px 0;font-size:15px;line-height:1.35;counter-increment:c}
+.cand li i{grid-column:2/4;height:3px;display:block;opacity:.55}
+.cand li::before{content:counter(c);color:var(--mut);font:12px var(--mono);padding-top:2px}
+.cand .fr{color:var(--ink)}
+.cand .tag{font:600 10px var(--mono);margin-left:6px;vertical-align:1px}
+.cand .pv{font:11px var(--mono);color:#a1a1aa;white-space:nowrap;padding-top:3px}
 .round{display:flex;align-items:center;gap:16px;margin-top:22px;flex-wrap:wrap}
 .round label{font-weight:500;min-width:6.5em}
 .round input[type=range]{flex:1 1 320px;accent-color:var(--ink);min-height:44px}
@@ -101,8 +103,6 @@ body[data-mode=results] [data-page=try],body[data-mode=try] [data-page=results]{
 [data-page=try] .pairs{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 28px}
 @media(max-width:1000px){[data-page=try] .pairs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){[data-page=try] .pairs{grid-template-columns:minmax(0,1fr)}}
-.cand .fr{color:var(--ink);padding:1px 6px;margin-left:-6px}
-.cand .tag{font:600 11px var(--mono);margin-left:8px;vertical-align:1px}
 </style></head><body data-mode="try"><div class="wrap">
 <nav class="tabs" aria-label="Pages"><a href="index.html">Results</a><a href="try.html" aria-current="page">Try</a><a href="corpus.html">Corpus · 15,213 pairs</a></nav>
 <div data-page="results">
@@ -440,9 +440,9 @@ function translate_(S) {
       return `<div class="pair" style="--c:var(${c})">${head(k, name)}
         <ol class="cand">${r.top.map((x) => {
           const sNow = say(x.f), who = tops.filter(([, , s]) => s === sNow);   // which models rank this sentence no. 1
-          const hl = who.length ? ` style="background:color-mix(in srgb, var(${who[0][1]}) 16%, transparent);box-shadow:inset 3px 0 0 var(${who[0][1]})"` : "";
-          const tags = who.map(([kk, cc]) => `<b class="tag" style="color:var(${cc})">${kk}</b>`).join("");
-          return `<li><span class="fr"${hl}>${esc(sNow)}${tags}</span><span class="pv">${sci(x.s)}</span><i style="width:${(x.s / r.top[0].s * 100).toFixed(1)}%;background:var(${c})"></i></li>`;
+          const hl = who.length ? ` style="color:var(${who[0][1]});font-weight:600"` : "";   // coloured text, no fill
+          const tags = who.length > 1 || (who.length && who[0][0] !== k) ? who.map(([kk, cc]) => `<b class="tag" style="color:var(${cc})">${kk}</b>`).join("") : "";
+          return `<li><span class="fr"${hl}>${esc(sNow)}${tags}</span><span class="pv">${x.s.toExponential(1).replace("e", "e")}</span><i style="width:${(x.s / r.top[0].s * 100).toFixed(1)}%;background:var(${c})"></i></li>`;
         }).join("")}</ol></div>`;
     }).join("");
   }
