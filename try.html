@@ -127,11 +127,9 @@ body[data-mode=results] [data-page=try],body[data-mode=try] [data-page=results]{
 </div>
 <div data-page="try">
 <h1>Try the trained models</h1>
-<p class="mut">Pick a training round: every model below uses the t, n, d and p₁ it had after that round. Words outside the training vocabulary are left out.</p>
 <div class="round"><label for="rd">Round <b id="rdN">1</b></label><input type="range" id="rd" min="1" max="1" value="1" step="1"><span class="mut" id="rdMax"></span></div>
-<p class="mut" id="rdNote"></p>
 <h2 id="tr">Translate English → French</h2>
-<p class="mut">The 10 French sentences with the highest P(f, a | e) that each model's search found. A highlighted sentence is some model's no. 1, in that model's colour. Up to 7 English words.</p>
+<p class="mut">Top 10 by P(f, a | e).</p>
 <div class="tryf" style="grid-template-columns:minmax(0,1fr) auto">
   <label>English<input id="trE" autocomplete="off" value="I don't like the cat."></label>
   <button type="button" id="trGo">Translate</button>
@@ -140,7 +138,6 @@ body[data-mode=results] [data-page=try],body[data-mode=try] [data-page=results]{
 <p class="mut" id="trMsg"></p>
 <div class="pairs" id="trOut"></div>
 <h2 id="try">Align a sentence pair</h2>
-<p class="mut">For a pair you type: each model's best alignment a and its P(f, a | e), and P(f | e), the sum over all alignments.</p>
 <div id="tryForm" class="tryf">
   <label>English<input id="tryE" autocomplete="off" value="I don't like the cat."></label>
   <label>French<input id="tryF" autocomplete="off" value="Je n'aime pas le chat."></label>
@@ -452,7 +449,6 @@ if (document.body.dataset.mode === "try") {
   const maxR = Math.max(...TRY_RUNS.map(([k]) => roundsOf(k)));
   const qr = +new URLSearchParams(location.search).get("round");
   $("rd").max = maxR; $("rd").value = qr >= 1 && qr <= maxR ? qr : maxR; $("rdN").textContent = $("rd").value; $("rdMax").textContent = "of " + maxR;
-  $("rdNote").textContent = TRY_RUNS.map(([k]) => `${k} stopped after ${roundsOf(k)}`).join(" · ") + " rounds.";
   let rdT;
   $("rd").addEventListener("input", () => { $("rdN").textContent = ROUND(); clearTimeout(rdT); rdT = setTimeout(() => loadParams().then(() => Promise.all([translate(), tryAlign()])), 250); });
 }
