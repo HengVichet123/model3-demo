@@ -90,12 +90,10 @@ td.n{text-align:right;font-family:var(--mono);font-size:14px;white-space:nowrap}
 body[data-mode=results] [data-page=try],body[data-mode=try] [data-page=results]{display:none}
 [data-page=try] h2:first-of-type{margin-top:56px}
 .cand{list-style:none;margin:14px 0 0;padding:0;counter-reset:c}
-.cand li{position:relative;isolation:isolate;display:grid;grid-template-columns:1.6em minmax(0,1fr) auto;gap:10px;padding:3px 0;font-size:15px;counter-increment:c;color:var(--ink)}
-.cand li::before{content:counter(c);color:var(--mut);font:13px var(--mono);padding-top:4px}
-.cand li .fr{position:relative;isolation:isolate;color:var(--ink);padding:2px 8px}
-.cand li i{position:absolute;z-index:-1;left:0;top:0;bottom:0;opacity:.13;display:block}
-.cand li:first-child .fr{font-weight:600}
-.cand .pv{font:13px var(--mono);color:var(--mut);white-space:nowrap;padding-top:4px}
+.cand li{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto;gap:4px 10px;padding:6px 0;font-size:15px;counter-increment:c}
+.cand li i{grid-column:2/4;height:6px;display:block}
+.cand li::before{content:counter(c);color:var(--mut);font:13px var(--mono);padding-top:2px}
+.cand .pv{font:13px var(--mono);color:var(--mut);white-space:nowrap;padding-top:2px}
 </style></head><body data-mode="try"><div class="wrap">
 <nav class="tabs" aria-label="Pages"><a href="index.html">Results</a><a href="try.html" aria-current="page">Try</a><a href="corpus.html">Corpus · 15,213 pairs</a></nav>
 <div data-page="results">
@@ -409,7 +407,7 @@ function translate() {
       const r = decodeEF(PARAMS.runs[k], ei, l);
       const say = (f) => f.map((x) => PARAMS.fvocab[x]).join(" ").replace(/' /g, "'");
       return `<div class="pair" style="--c:var(${c})"><h3>${esc(name)}</h3>
-        <ol class="cand">${r.top.map((x) => `<li><span class="fr"><i style="width:${(x.s / r.top[0].s * 100).toFixed(1)}%;background:var(${c})"></i>${esc(say(x.f))}</span><span class="pv">${x.s >= 1e-6 ? Number(x.s.toPrecision(3)) : sci(x.s)}</span></li>`).join("")}</ol></div>`;
+        <ol class="cand">${r.top.map((x) => `<li><span class="fr">${esc(say(x.f))}</span><span class="pv">${sci(x.s)}</span><i style="width:${(x.s / r.top[0].s * 100).toFixed(1)}%;background:var(${c})"></i></li>`).join("")}</ol></div>`;
     }).join("");
   } catch (err) { $("trMsg").textContent = "Error: " + err.message; }
 }
