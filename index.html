@@ -1,54 +1,96 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Model 3 training demo</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<style>
-/* VOICE: a lab notebook page from the talk: plain, exact, every number measured
-   IDEA: the slides' own look (navy titles, orange English, blue French), extended into a results sheet
-   PICTURE: perplexity curves of the three runs on one axis, then the cost bars on a log scale
-   COLOUR and TYPE: white ground, navy #1F3A93 lead, red #B80000 for Model 3 alone, Noto Sans like the slides
-   LAYOUT: finding as title, three key-figure columns, two charts, the scaling table, the shared mistakes, setup */
-:root{color-scheme:light;--bg:light-dark(#fff,#111418);--ink:light-dark(#1d1d1f,#e8e9ec);--mut:light-dark(#62666d,#9da2aa);--line:light-dark(#dde0e4,#2c3138);
---navy:light-dark(#1f3a93,#8ea8ff);--A:light-dark(#b80000,#ff6b6b);--B1:light-dark(#1f3a93,#8ea8ff);--B2:light-dark(#1e8e3e,#5fd07f);--en:light-dark(#c06000,#ffab5c);--fr:light-dark(#1f5f99,#7cb8ee);--soft:light-dark(#f4f6f9,#1a1f26)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>/* Shared by index.html and corpus.html. Light only: fixed colours, no light-dark().
+   Look: plain technical sheet. No cards, sharp corners, Geist + Geist Mono for numbers,
+   one isometric figure (the alignment towers) as the picture. */
+:root{color-scheme:light;--bg:#fafafa;--ink:#18181b;--mut:#5b5b63;--line:#e2e2e6;--soft:#f1f1f3;
+--navy:#18181b;--A:#b42318;--B1:#1f3a93;--B2:#16803c;--en:#b45309;--fr:#1f5f99;
+--sans:"Geist",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,monospace}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans",system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:1180px;margin:0 auto;padding:clamp(24px,4vw,56px) max(4vw,16px)}
-h1{font-size:clamp(28px,4vw,42px);line-height:1.1;margin:0 0 10px;color:var(--navy);text-wrap:balance}
-h2{font-size:22px;margin:44px 0 6px;color:var(--navy)}
-p{max-width:72ch;margin:6px 0}.mut{color:var(--mut)}
-.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:26px 0 8px}
-.key{border:1px solid var(--line);border-radius:10px;padding:14px 16px;border-top:4px solid var(--c)}
-.key h3{margin:0 0 2px;font-size:16px;color:var(--c)}.key .big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.key dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;margin:8px 0 0;font-size:14px}.key dt{color:var(--mut)}.key dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.fig{position:relative;height:340px;margin-top:10px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-top:8px}.legend i{display:inline-block;width:22px;height:3px;vertical-align:middle;margin-right:6px}
-table{border-collapse:collapse;width:100%;font-size:15px;margin-top:10px}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
-th{color:var(--mut);font-weight:600;font-size:13px}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:28px max(4vw,16px) 96px}
+h1{font-size:clamp(30px,4.2vw,48px);line-height:1.08;letter-spacing:-.025em;font-weight:600;margin:56px 0 14px;max-width:22ch;text-wrap:balance}
+h2{font-size:24px;letter-spacing:-.015em;font-weight:600;margin:88px 0 8px}
+h3{font-weight:600}
+p,li{max-width:68ch;margin:6px 0}.mut{color:var(--mut)}
+b{font-weight:600}
+code{font:14px var(--mono)}
+a{color:inherit;text-underline-offset:3px}
+
+/* page links */
+.tabs{display:flex;gap:28px;border-bottom:1px solid var(--line)}
+.tabs a{font:500 15px var(--sans);text-decoration:none;color:var(--mut);padding:10px 0 12px;margin-bottom:-1px;border-bottom:2px solid transparent;min-height:44px;display:inline-flex;align-items:center}
+.tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--ink)}
+.tabs a:hover{color:var(--ink)}
+.tabs a:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+
+/* isometric towers */
+.iso{margin-top:48px;align-items:end}
+.run svg{display:block;width:min(100%,300px);height:auto;margin-bottom:18px}
+.runs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 40px;margin-top:4px}
+.run h3{margin:0;font-size:15px;color:var(--c)}
+.run .big{font:500 clamp(24px,2.6vw,32px)/1.2 var(--mono);letter-spacing:-.02em;margin:6px 0 0;white-space:nowrap}
+.run .u{font-size:14px;color:var(--mut)}
+.run dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 16px;margin:14px 0 0;font-size:14px}
+.run dt{color:var(--mut)}.run dd{margin:0;font-family:var(--mono);font-size:13.5px;white-space:nowrap}
+
+/* charts */
+.fig{position:relative;height:340px;margin-top:18px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font-family:var(--mono)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:var(--mut);margin-top:10px}.legend i{display:inline-block;width:22px;height:2px;vertical-align:middle;margin-right:8px}
+
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:14px}
+th,td{padding:9px 12px 9px 0;text-align:left}
+thead th{color:var(--mut);font-weight:500;font-size:13px;border-bottom:1px solid var(--ink)}
+tbody tr+tr td{border-top:1px solid var(--line)}
+td.n{text-align:right;font-family:var(--mono);font-size:14px;white-space:nowrap}
 .scroll{overflow-x:auto}
-.pairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:12px;margin-top:12px}
-.pair{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--soft)}.pair svg{width:100%;height:auto;display:block}
-.pair .cap{font-size:13px;color:var(--mut)}
 .en{color:var(--en)}.fr{color:var(--fr)}
-code{font-size:14px;overflow-wrap:anywhere}
-.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.tabs button{font:600 15px inherit;font-family:inherit;min-height:44px;padding:8px 16px;border-radius:22px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}.tabs button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:var(--bg)}.tabs button:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
-.tryf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end;margin-top:12px}
-.tryf label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
-.tryf input{font:16px inherit;font-family:inherit;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink)}
-.tryf input:focus,.tryf button:focus-visible,.ex button:focus-visible{outline:2px solid var(--navy);outline-offset:1px}
-.tryf button{font:600 16px inherit;font-family:inherit;min-height:44px;padding:8px 22px;border:0;border-radius:8px;background:var(--navy);color:var(--bg);cursor:pointer}
-.ex{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}.ex button{font:14px inherit;font-family:inherit;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);cursor:pointer}
-.pair h3{margin:0 0 4px;font-size:15px}.pair .out{font-size:22px;font-weight:600;color:var(--fr);margin:2px 0 6px}.pair .pf{font-size:14px;font-variant-numeric:tabular-nums}
-@media(max-width:700px){.tryf{grid-template-columns:minmax(0,1fr)}}
-.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.tabs a{font:600 15px 'Noto Sans',system-ui,sans-serif;display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:22px;border:1px solid var(--line);background:var(--soft);color:var(--ink);text-decoration:none}.tabs a[aria-current=page]{background:var(--navy);border-color:var(--navy);color:var(--bg)}.tabs a:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
-.setup{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;max-width:900px}.setup dt{font-weight:600;color:var(--navy)}.setup dd{margin:0}
-.note{border-left:3px solid var(--navy);padding:4px 0 4px 14px;margin:14px 0}
-@media(max-width:760px){.keys{grid-template-columns:minmax(0,1fr)}.fig{height:280px}}
+
+/* inputs */
+.tryf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:16px;align-items:end;margin-top:22px}
+.tryf label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;color:var(--mut)}
+.tryf input,input[type=search]{font:17px var(--sans);min-height:48px;padding:10px 14px;border:1px solid #c9c9cf;border-radius:0;background:#fff;color:var(--ink)}
+.tryf input:focus,input[type=search]:focus{outline:2px solid var(--ink);outline-offset:-1px}
+.tryf button{font:500 16px var(--sans);min-height:48px;padding:10px 26px;border:0;border-radius:0;background:var(--ink);color:#fafafa;cursor:pointer;white-space:nowrap}
+.tryf button:active{transform:translateY(1px)}
+.tryf button:focus-visible,.ex button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ex{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 4px}
+.ex button{font:14px var(--sans);min-height:32px;padding:2px 0;border:0;background:none;color:var(--mut);cursor:pointer;text-decoration:underline;text-decoration-color:#c9c9cf;text-underline-offset:4px}
+.ex button:hover{color:var(--ink);text-decoration-color:var(--ink)}
+
+/* model outputs: three plain columns */
+.pairs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 40px;margin-top:26px}
+.pair svg{width:100%;height:auto;display:block;margin-top:6px}
+.pair h3{margin:0;font-size:14px;color:var(--c,var(--ink))}
+.pair .out{font-size:24px;font-weight:500;letter-spacing:-.01em;color:var(--fr);margin:4px 0 0}
+.pair .pf{font:13.5px var(--mono);color:var(--mut);margin-top:6px}
+.pair .cap{font-size:13px;color:var(--mut)}
+
+/* setup list */
+.setup{display:grid;grid-template-columns:9em minmax(0,1fr);gap:10px 24px;max-width:920px;margin-top:18px}
+.setup dt{font-weight:600}.setup dd{margin:0}
+.note{padding:4px 0 4px 14px;border-left:2px solid var(--ink);margin:14px 0}
+
+/* corpus page */
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 40px;margin:36px 0 0}
+.num b{display:block;font:500 clamp(22px,2.4vw,30px)/1.2 var(--mono);letter-spacing:-.02em;white-space:nowrap}
+.num span{font-size:14px;color:var(--mut)}
+.grid td,.grid th{text-align:center;font-family:var(--mono);font-size:14px;min-width:52px}.grid td.h{color:var(--mut);font-family:var(--sans);font-size:13px}
+.tk{font:12.5px var(--mono);color:var(--mut)}
+.bar{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin:18px 0 4px}
+.bar input{width:min(100%,420px)}
+
+@media(max-width:820px){.runs,.pairs{grid-template-columns:minmax(0,1fr);gap:28px}.tryf{grid-template-columns:minmax(0,1fr)}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}.fig{height:280px}h2{margin-top:64px}.tk{display:none}.setup{grid-template-columns:minmax(0,1fr)}.setup dd{margin-bottom:8px}}
 </style></head><body><div class="wrap">
 <nav class="tabs" aria-label="Pages"><a href="index.html" aria-current="page">Results</a><a href="corpus.html" >Corpus · 15,213 pairs</a></nav>
 <h1 id="title">Training IBM Model 3</h1>
 <p id="lede" class="mut"></p>
-<div class="keys" id="keys"></div>
+<div class="runs iso" id="keys"></div>
 
 <h2>Perplexity per round</h2>
 <p class="mut">Lower means the model fits the corpus better. Dashed: B's first 5 rounds are Model 1.</p>
@@ -58,8 +100,6 @@ code{font-size:14px;overflow-wrap:anywhere}
 <h2>Alignments scored per round <span class="mut" style="font-weight:400;font-size:15px">(log scale)</span></h2>
 <div class="fig"><svg id="costfig" role="img" aria-label="Alignments scored per round, log scale"></svg></div>
 
-<h2>Longer sentences</h2>
-<div class="scroll"><table id="scale"></table></div>
 
 <section id="toyOnly"><h2>Where both end up</h2>
 <p id="same"></p>
@@ -75,7 +115,7 @@ code{font-size:14px;overflow-wrap:anywhere}
 </div>
 <div class="ex" id="trEx"></div>
 <p class="mut" id="trMsg"></p>
-<div class="pairs" id="trOut" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))"></div>
+<div class="pairs" id="trOut"></div>
 <h2 id="try">Align a sentence pair</h2>
 <p class="mut">Each model's best alignment and P(f | e) for a pair you type.</p>
 <div id="tryForm" class="tryf">
@@ -85,7 +125,7 @@ code{font-size:14px;overflow-wrap:anywhere}
 </div>
 <div class="ex" id="tryEx"></div>
 <p class="mut" id="tryMsg"></p>
-<div class="pairs" id="tryOut" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))"></div></section>
+<div class="pairs" id="tryOut"></div></section>
 
 <h2>Setup</h2>
 <div id="setup"></div>
@@ -110,16 +150,33 @@ function render() {
 const ratio = perIt("A") / perIt("B1");
 
 $("title").textContent = `Training IBM Model 3 with ${Math.round(ratio)}× fewer alignments`;
-$("lede").innerHTML = `IBM Model 3 learns how English words become French words from ${fmt(nPairs())} English–French sentence pairs, using EM. Each EM round collects counts over <b>alignments</b>, the ways each French word can link to an English word.
+$("lede").innerHTML = `IBM Model 3 learns how English words become French words from ${fmt(nPairs())} English-French sentence pairs, using EM. Each EM round collects counts over <b>alignments</b>, the ways each French word can link to an English word.
 <br><b style="color:var(--A)">A</b> counts over every alignment. <b style="color:var(--B1)">B1</b> first trains the simpler Model 1, then starts from Model 1's best alignment, changes one link at a time while the Model 3 score rises, and counts only over the alignments around that peak. <b style="color:var(--B2)">B2</b> also climbs from extra starts with one link held fixed.`;
 
 $("keys").innerHTML = RUNS.map(([k, name, c]) => {
-  const L = last(k);
-  return `<div class="key" style="--c:var(${c})"><h3>${esc(name)}</h3><div class="big">${fmt(perIt(k))}</div><div class="mut" style="font-size:14px">alignments scored per round</div>
-  <dl><dt>final perplexity</dt><dd>${L.pp.toFixed(3)}</dd>${L.acc != null ? `<dt>final link accuracy</dt><dd>${Math.round(L.acc * 100)}%</dd>` : ""}
-  <dt>time on 1 CPU</dt><dd>${secs(k) < 0.1 ? (secs(k) * 1000).toFixed(0) + " ms" : secs(k) < 120 ? secs(k).toFixed(2) + " s" : (secs(k) / 60).toFixed(1) + " min"}</dd>
-  <dt>rounds</dt><dd>${k === "A" ? "10 Model 3" : "5 Model 1 + 5 Model 3"}</dd></dl></div>`;
+  const L = last(k), s = secs(k);
+  return `<div class="run" style="--c:var(${c})">${tower(k, c)}<h3>${esc(name)}</h3><div class="big">${fmt(perIt(k))}</div><div class="u">alignments scored per Model 3 round</div>
+  <dl><dt>perplexity</dt><dd>${L.pp.toFixed(3)}</dd>
+  <dt>CPU time</dt><dd>${s < 120 ? s.toFixed(1) + " s" : (s / 60).toFixed(1) + " min"}</dd>
+  <dt>rounds</dt><dd>${k === "A" ? "10 Model 3" : "5 Model 1, 5 Model 3"}</dd></dl></div>`;
 }).join("");
+}
+
+/* ---------- isometric towers: one per run, height proportional to alignments per Model 3 round ---------- */
+function shade(hex, f) { const n = parseInt(hex.slice(1), 16), ch = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f))); return "#" + ch.map((v) => v.toString(16).padStart(2, "0")).join(""); }
+function tower(k, c) {
+  // same scale for all three: height = alignments per Model 3 round (A = 280 px)
+  const cs = Math.cos(Math.PI / 6), side = 96, h = Math.max(1.5, 280 * perIt(k) / perIt("A")), W = 300, H = Math.ceil(h + side + 12);
+  const ox = 6 + side * cs, base = H - 6 - side;   // viewBox fits the tower, so columns line up at the bottom          // footprint's back corner
+  const T = (x, y, z) => [ox + (x - y) * cs, base + (x + y) * 0.5 - z];
+  const pts = (a) => a.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" ");
+  const col = css(c);
+  const Lf = [T(0, side, 0), T(side, side, 0), T(side, side, h), T(0, side, h)];
+  const Rf = [T(side, 0, 0), T(side, side, 0), T(side, side, h), T(side, 0, h)];
+  const Tp = [T(0, 0, h), T(side, 0, h), T(side, side, h), T(0, side, h)];
+  const sh = [T(side, 0, 0), T(side + 40, 0, 0), T(side + 40, side, 0), T(side, side, 0)];
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${k}: ${fmt(perIt(k))} alignments per round, drawn to scale"><polygon points="${pts(sh)}" fill="#18181b" opacity=".06"/>`
+    + `<polygon points="${pts(Lf)}" fill="${col}"/><polygon points="${pts(Rf)}" fill="${shade(col, -0.35)}"/><polygon points="${pts(Tp)}" fill="${shade(col, 0.45)}"/></svg>`;
 }
 
 /* ---------- charts ---------- */
@@ -159,11 +216,6 @@ chart($("costfig"), (W, H) => {
   for (let it = 1; it <= 10; it++) s += `<text x="${x0(it) + (W - ml - mr) / 20}" y="${H - 12}" text-anchor="middle" font-size="12" fill="${css("--mut")}">${it}</text>`;
   $("costfig").innerHTML = s;
 });
-
-/* ---------- scaling ---------- */
-const rows = [3, 5, 10, 20, 30].map((n) => { const all = (n + 1) ** n, nb = 1 + n * n + n * (n - 1) / 2;
-  return `<tr><td class="n">${n}</td><td class="n">${all < 1e15 ? fmt(all) : all.toExponential(1).replace("e+", " × 10^")}</td><td class="n">${fmt(nb)}</td><td class="n">${all / nb < 1e9 ? fmt(all / nb) + "×" : (all / nb).toExponential(1).replace("e+", " × 10^") + "×"}</td></tr>`; });
-$("scale").innerHTML = `<thead><tr><th>words per side</th><th>every alignment</th><th>one peak and its neighbors</th><th>ratio</th></tr></thead><tbody>${rows.join("")}</tbody>`;
 
 /* ---------- shared mistakes ---------- */
 const PICK = [0, 3, 15, 13];
@@ -287,7 +339,7 @@ function tryAlign_() {
       const s = score(R_, ei, fi, l, m, a); tot += s; if (s > top) { top = s; best = a.slice(); }
     }
     const ok = tot > 0;
-    return `<div class="pair" style="border-top:4px solid var(${c})"><h3 style="color:var(${c})">${esc(name)}</h3>${drawA(e, fw, ok ? best : null)}
+    return `<div class="pair" style="--c:var(${c})"><h3>${esc(name)}</h3>${drawA(e, fw, ok ? best : null)}
       <div class="pf">P(f | e) = ${sci(tot)}</div></div>`;
   }).join("");
 }
@@ -350,7 +402,7 @@ function translate() {
     $("trOut").innerHTML = RUNS.map(([k, name, c]) => {
       const r = decodeEF(PARAMS.runs[k], ei, l), fw = r.f.map((x) => PARAMS.fvocab[x]);
       const shown = fw.join(" ").replace(/' /g, "'");
-      return `<div class="pair" style="border-top:4px solid var(${c})"><h3 style="color:var(${c})">${esc(name)}</h3><div class="out">${esc(shown)}</div>${drawA(e, fw, r.a)}
+      return `<div class="pair" style="--c:var(${c})"><h3>${esc(name)}</h3><div class="out">${esc(shown)}</div>${drawA(e, fw, r.a)}
         <div class="pf">P(f, a | e) = ${sci(r.s)}</div></div>`;
     }).join("");
   } catch (err) { $("trMsg").textContent = "Error: " + err.message; }
