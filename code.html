@@ -25,6 +25,7 @@ a{color:inherit;text-underline-offset:3px}
 .tabs a{font:500 15px var(--sans);text-decoration:none;color:var(--mut);padding:10px 0 12px;margin-bottom:-1px;border-bottom:2px solid transparent;min-height:44px;display:inline-flex;align-items:center}
 .tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--ink)}
 .tabs a:hover{color:var(--ink)}
+.tabs a.dl{margin-left:auto}
 .tabs a:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
 
 /* isometric towers */
@@ -114,7 +115,7 @@ body[data-mode=results] [data-page=try],body[data-mode=try] [data-page=results]{
 .cs h2{margin-top:64px}
 details{margin-top:64px}summary{cursor:pointer;font-weight:600;font-size:20px}
 </style></head><body data-mode="code"><div class="wrap">
-<nav class="tabs" aria-label="Pages"><a href="index.html">Results</a><a href="try.html">Try</a><a href="corpus.html">Corpus · 15,213 pairs</a><a href="code.html" aria-current="page">Code</a></nav>
+<nav class="tabs" aria-label="Pages"><a href="index.html">Results</a><a href="try.html">Try</a><a href="corpus.html">Corpus · 15,213 pairs</a><a href="code.html" aria-current="page">Code</a><a class="dl" href="slides.pdf" download="DataScience1_GroupH_s28-33_HENG_Vichet.pdf">Slides (PDF) ↓</a></nav>
 <h1>The code</h1>
 <p class="mut">The training script that produced every number on these pages: plain Python, no libraries, 443 lines. <a href="demo_big.py" download>Download demo_big.py</a>.</p>
 <section class="cs"><h2>Scoring one alignment</h2><p class="mut">P(f, a | e) for one alignment a: the NULL term with p₁, then fertility n, word translation t and distortion d for every word. Every method uses this.</p><div class="loc">demo_big.py, line 37</div><pre class="code"><code><span class="k">def</span> <span class="f">nget</span>(P, phi, e):
