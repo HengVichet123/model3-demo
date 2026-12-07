@@ -106,12 +106,14 @@ body[data-mode=results] [data-page=try],body[data-mode=try] [data-page=results]{
 .candh{font:11px var(--mono);color:var(--mut);text-align:right;margin-top:12px;padding-bottom:4px;border-bottom:1px solid var(--line)}
 .candh + .cand{margin-top:4px}
 .flow{display:block;width:100%;max-width:520px;height:auto;margin:14px 0 22px;font-family:var(--sans,inherit);fill:var(--ink)}
+.foot{font-size:13px;color:var(--mut);margin-top:18px}.foot a{color:var(--mut)}.foot a:hover{color:var(--ink)}
 </style></head><body data-mode="try"><div class="wrap">
 <nav class="tabs" aria-label="Pages"><a href="index.html">Results</a><a href="try.html" aria-current="page">Try</a><a href="corpus.html">Corpus · 15,213 pairs</a><a href="code.html">Code</a></nav>
 <div data-page="results">
 <h1 id="title">Training IBM Model 3</h1>
 <p id="lede" class="mut"></p>
 <div class="runs iso" id="keys"></div>
+<p class="foot"><a href="https://em-model3-demo.vercel.app/cost.html" target="_blank" rel="noopener">How long would A take on another corpus? Calculator ↗</a></p>
 
 <h2>Perplexity per round</h2>
 <p class="mut">Lower means the model fits the corpus better. Dashed: Model 1 rounds (M1, and the first 5 of B1 and B2). Each run stops when perplexity improves by less than 0.1% in a round.</p>
